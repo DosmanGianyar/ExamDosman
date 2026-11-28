@@ -169,6 +169,11 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
   Future<String?> _showExistingPackageDialog(OfflineQuizPackage existing) {
     final answered = existing.answeredCount;
     final total = existing.questions.length;
+    final isExpired = OfflineQuizService.isPackageTimeExpired(existing);
+    final isReadyToSubmit =
+        existing.submissionStatus == OfflineSubmissionStatus.lockedPending ||
+        existing.submissionStatus == OfflineSubmissionStatus.serverEmptyWarning ||
+        isExpired;
     final String statusLabel;
     switch (existing.submissionStatus) {
       case OfflineSubmissionStatus.lockedPending:
@@ -181,7 +186,9 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
         statusLabel = 'Arsip jawaban sudah terkirim ke server';
         break;
       case OfflineSubmissionStatus.inProgress:
-        statusLabel = 'Sesi belum selesai';
+        statusLabel = isExpired
+            ? 'Waktu habis & belum terkirim ke server'
+            : 'Sesi sedang berlangsung';
         break;
     }
 
@@ -240,11 +247,7 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
               style: TextStyle(color: ExamTheme.danger, fontWeight: FontWeight.w700),
             ),
           ),
-          if (existing.answeredCount > 0 &&
-              (existing.submissionStatus ==
-                      OfflineSubmissionStatus.serverEmptyWarning ||
-                  existing.submissionStatus ==
-                      OfflineSubmissionStatus.lockedPending))
+          if (existing.answeredCount > 0 && isReadyToSubmit)
             ElevatedButton.icon(
               onPressed: () => Navigator.pop(ctx, 'rescue'),
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD97706)),
@@ -257,12 +260,13 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
           if (existing.needsSubmission)
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, 'resume'),
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
-              child: Text(
-                existing.submissionStatus == OfflineSubmissionStatus.lockedPending
-                    ? 'Kirim Jawaban Tersimpan'
-                    : 'Lanjutkan Jawaban Tersimpan',
+              style: ElevatedButton.styleFrom(
+                backgroundColor: isReadyToSubmit
+                    ? const Color(0xFF16A34A)
+                    : ExamTheme.primaryDeep,
+                foregroundColor: Colors.white,
               ),
+              child: Text(isReadyToSubmit ? 'Kirim Jawaban' : 'Lanjutkan'),
             ),
         ],
       ),

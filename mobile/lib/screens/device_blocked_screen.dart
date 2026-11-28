@@ -61,10 +61,19 @@ class _DeviceBlockedScreenState extends State<DeviceBlockedScreen> {
     final result = await ExamService.checkDevice(_deviceId);
     if (!mounted) return;
     if (!result.blocked) {
-      final hasSession = await AuthService.restoreSession();
+      await AuthService.saveBlockedStatus(false);
+      await AuthService.saveSuspendedByAdmin(false);
+      final recovery = await AuthService.ensureValidSessionAfterUnblock();
       if (!mounted) return;
-      final targetRoute = !hasSession ? '/login' : '/courses';
-      Navigator.of(context).pushNamedAndRemoveUntil(targetRoute, (route) => false);
+      if (recovery == SessionRecoveryOutcome.transientError) {
+        return;
+      }
+      if (recovery == SessionRecoveryOutcome.restored) {
+        ExamService.pingAppLogin().ignore();
+        Navigator.of(context).pushNamedAndRemoveUntil('/courses', (route) => false);
+        return;
+      }
+      Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
     }
   }
 
@@ -178,12 +187,16 @@ class _DeviceBlockedScreenState extends State<DeviceBlockedScreen> {
                             ),
                           ),
                           SizedBox(width: 9),
-                          Text(
-                            'Memantau status dari server...',
-                            style: TextStyle(
-                              color: ExamTheme.lightText,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                          Flexible(
+                            child: Text(
+                              'Memantau status dari server...',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: ExamTheme.lightText,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],

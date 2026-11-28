@@ -16,6 +16,7 @@ import '../theme/exam_theme.dart';
 import '../widgets/course_card.dart';
 import '../widgets/exit_password_dialog.dart';
 import '../widgets/proctor_rescue_dialog.dart';
+import 'blocked_screen.dart';
 import 'quiz_list_screen.dart';
 import 'offline_quiz_screen.dart';
 import 'login_screen.dart';
@@ -50,16 +51,46 @@ class _CourseListScreenState extends State<CourseListScreen> {
       const Duration(seconds: 60),
       (_) async {
         final alive = await ExamService.pingAppLogin();
-        if (!alive && mounted) {
-          await KioskController.instance.unlock();
-          await AuthService.logout();
-          await AuthService.saveSuspendedByAdmin(true);
+        if (alive || !mounted) return;
+
+        final uid = _userId > 0 ? _userId : await AuthService.getUserId();
+        if (uid > 0) {
+          final blockRes = await ExamService.checkBlocked(userId: uid);
           if (!mounted) return;
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const LoginScreen()),
-            (route) => false,
-          );
+          if (blockRes.reachable && blockRes.blocked) {
+            _pingTimer?.cancel();
+            await AuthService.saveBlockedStatus(true);
+            await AuthService.saveSuspendedByAdmin(true);
+            await KioskController.instance.unlock();
+            if (!mounted) return;
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(
+                builder: (_) => BlockedScreen(userId: uid, reason: blockRes.reason),
+              ),
+              (route) => false,
+            );
+            return;
+          }
         }
+
+        final recovery = await AuthService.ensureValidSessionAfterUnblock();
+        if (!mounted) return;
+        if (recovery == SessionRecoveryOutcome.restored) {
+          ExamService.pingAppLogin().ignore();
+          return;
+        }
+        if (recovery == SessionRecoveryOutcome.transientError) {
+          return;
+        }
+
+        await KioskController.instance.unlock();
+        await AuthService.logout();
+        await AuthService.saveSuspendedByAdmin(true);
+        if (!mounted) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+        );
       },
     );
   }
@@ -162,6 +193,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
     final answered = pkg.answeredCount;
     final isLockedPending = pkg.submissionStatus == OfflineSubmissionStatus.lockedPending;
     final isServerWarning = pkg.submissionStatus == OfflineSubmissionStatus.serverEmptyWarning;
+    final isExpired = OfflineQuizService.isPackageTimeExpired(pkg);
+    final isReadyToSubmit = isLockedPending || isServerWarning || isExpired;
 
     final actionChoice = await showDialog<String>(
       context: context,
@@ -170,21 +203,38 @@ class _CourseListScreenState extends State<CourseListScreen> {
         backgroundColor: ExamTheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
-          side: const BorderSide(color: Color(0xFFFDE68A), width: 1.4),
+          side: BorderSide(
+            color: isServerWarning
+                ? const Color(0xFFFCA5A5)
+                : isReadyToSubmit
+                    ? const Color(0xFFFDE68A)
+                    : const Color(0xFFBFDBFE),
+            width: 1.4,
+          ),
         ),
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: isServerWarning ? ExamTheme.dangerSoft : ExamTheme.warningSoft,
+                color: isServerWarning
+                    ? ExamTheme.dangerSoft
+                    : isReadyToSubmit
+                        ? ExamTheme.warningSoft
+                        : ExamTheme.primarySoft,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 isLockedPending || isServerWarning
                     ? Icons.lock_clock_rounded
-                    : Icons.warning_amber_rounded,
-                color: isServerWarning ? ExamTheme.danger : ExamTheme.warning,
+                    : isExpired
+                        ? Icons.timer_off_rounded
+                        : Icons.play_circle_outline_rounded,
+                color: isServerWarning
+                    ? ExamTheme.danger
+                    : isReadyToSubmit
+                        ? ExamTheme.warning
+                        : ExamTheme.primaryDeep,
                 size: 22,
               ),
             ),
@@ -193,7 +243,9 @@ class _CourseListScreenState extends State<CourseListScreen> {
               child: Text(
                 isLockedPending || isServerWarning
                     ? 'Jawaban Terkunci Belum Terkirim'
-                    : 'Jawaban Belum Terkirim',
+                    : isExpired
+                        ? 'Waktu Ujian Habis — Kirim Jawaban'
+                        : 'Ujian Sedang Berlangsung',
                 style: const TextStyle(
                   color: ExamTheme.darkerText,
                   fontSize: 16,
@@ -210,8 +262,11 @@ class _CourseListScreenState extends State<CourseListScreen> {
               : isLockedPending
                   ? 'Ditemukan jawaban ujian "${pkg.quizName}" ($answered/${pkg.questions.length} soal) yang sudah dikunci dan tersimpan permanen di HP ini.\n\n'
                       'Anda dapat mengirim langsung atau memakai Kode Kirim Darurat Proktor.'
-                  : 'Ditemukan jawaban ujian "${pkg.quizName}" ($answered/${pkg.questions.length} soal) yang belum dikirim ke server.\n\n'
-                      'Lanjutkan ujian lalu tekan "Selesai", atau minta Proktor mengirimnya.',
+                  : isExpired
+                      ? 'Waktu ujian "${pkg.quizName}" ($answered/${pkg.questions.length} soal tersimpan) sudah habis.\n\n'
+                          'Tekan "Kirim Jawaban" untuk mengirim jawaban ke server, atau gunakan "Kode Proktor" jika mengalami kendala jaringan.'
+                      : 'Sesi ujian "${pkg.quizName}" ($answered/${pkg.questions.length} soal tersimpan) masih berlangsung.\n\n'
+                          'Tekan "Lanjutkan" untuk melanjutkan pengerjaan ujian.',
           style: const TextStyle(color: ExamTheme.darkText, fontSize: 13, height: 1.5),
         ),
         actions: [
@@ -219,7 +274,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
             onPressed: () => Navigator.pop(ctx, null),
             child: const Text('Nanti', style: TextStyle(color: ExamTheme.lightText)),
           ),
-          if (answered > 0)
+          if (answered > 0 && isReadyToSubmit)
             ElevatedButton.icon(
               onPressed: () => Navigator.pop(ctx, 'rescue'),
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD97706)),
@@ -229,9 +284,17 @@ class _CourseListScreenState extends State<CourseListScreen> {
           if (pkg.needsSubmission)
             ElevatedButton.icon(
               onPressed: () => Navigator.pop(ctx, 'direct'),
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
-              icon: Icon(isLockedPending ? Icons.send_rounded : Icons.play_arrow_rounded, size: 18),
-              label: Text(isLockedPending ? 'Kirim Langsung' : 'Lanjutkan & Kirim'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: isReadyToSubmit
+                    ? const Color(0xFF16A34A)
+                    : ExamTheme.primaryDeep,
+                foregroundColor: Colors.white,
+              ),
+              icon: Icon(
+                isReadyToSubmit ? Icons.send_rounded : Icons.play_arrow_rounded,
+                size: 18,
+              ),
+              label: Text(isReadyToSubmit ? 'Kirim Jawaban' : 'Lanjutkan'),
             ),
         ],
       ),
@@ -666,10 +729,16 @@ class _CourseListScreenState extends State<CourseListScreen> {
   }
 
   Widget _buildUnsentAnswersBanner() {
+    final hasSubmitPending = _unsentPackages.any(
+      (p) =>
+          p.submissionStatus == OfflineSubmissionStatus.lockedPending ||
+          p.submissionStatus == OfflineSubmissionStatus.serverEmptyWarning ||
+          OfflineQuizService.isPackageTimeExpired(p),
+    );
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-      color: ExamTheme.warningSoft,
+      color: hasSubmitPending ? ExamTheme.warningSoft : ExamTheme.primarySoft,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: _unsentPackages.map((pkg) {
@@ -677,6 +746,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
           final total = pkg.questions.length;
           final isWarning =
               pkg.submissionStatus == OfflineSubmissionStatus.serverEmptyWarning;
+          final isLockedPending =
+              pkg.submissionStatus == OfflineSubmissionStatus.lockedPending;
+          final isExpired = OfflineQuizService.isPackageTimeExpired(pkg);
+          final isReadyToSubmit = isLockedPending || isWarning || isExpired;
           return Container(
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.all(12),
@@ -686,7 +759,9 @@ class _CourseListScreenState extends State<CourseListScreen> {
               border: Border.all(
                 color: isWarning
                     ? const Color(0xFFFCA5A5)
-                    : const Color(0xFFFCD34D),
+                    : isReadyToSubmit
+                        ? const Color(0xFFFCD34D)
+                        : const Color(0xFF93C5FD),
               ),
             ),
             child: Column(
@@ -695,9 +770,17 @@ class _CourseListScreenState extends State<CourseListScreen> {
                 Row(
                   children: [
                     Icon(
-                      Icons.warning_amber_rounded,
+                      isWarning || isLockedPending
+                          ? Icons.warning_amber_rounded
+                          : isExpired
+                              ? Icons.timer_off_rounded
+                              : Icons.play_circle_rounded,
                       size: 18,
-                      color: isWarning ? ExamTheme.danger : ExamTheme.warning,
+                      color: isWarning
+                          ? ExamTheme.danger
+                          : isReadyToSubmit
+                              ? ExamTheme.warning
+                              : ExamTheme.primaryDeep,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -721,7 +804,9 @@ class _CourseListScreenState extends State<CourseListScreen> {
                       ElevatedButton.icon(
                         onPressed: () => _openOfflineQuizForPackage(pkg),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF16A34A),
+                          backgroundColor: isReadyToSubmit
+                              ? const Color(0xFF16A34A)
+                              : ExamTheme.primaryDeep,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -733,18 +818,21 @@ class _CourseListScreenState extends State<CourseListScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        icon: const Icon(Icons.send_rounded, size: 14),
+                        icon: Icon(
+                          isReadyToSubmit
+                              ? Icons.send_rounded
+                              : Icons.play_arrow_rounded,
+                          size: isReadyToSubmit ? 14 : 16,
+                        ),
                         label: Text(
-                          pkg.submissionStatus == OfflineSubmissionStatus.lockedPending
-                              ? 'Kirim Langsung'
-                              : 'Lanjutkan & Kirim',
+                          isReadyToSubmit ? 'Kirim Jawaban' : 'Lanjutkan',
                           style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                    if (answered > 0)
+                    if (answered > 0 && isReadyToSubmit)
                       ElevatedButton.icon(
                         onPressed: () async {
                           await ProctorRescueDialog.show(context, pkg: pkg);

@@ -1328,6 +1328,34 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
       final alive = await ExamService.pingAppLogin(quizId: widget.quiz.id);
       if (!mounted) return;
       if (!alive) {
+        final blockRes = await ExamService.checkBlocked(userId: widget.userId);
+        if (!mounted || _blockSent) return;
+        if (blockRes.reachable && blockRes.blocked) {
+          _blockSent = true;
+          _pingTimer?.cancel();
+          await AuthService.saveBlockedStatus(true);
+          await AuthService.saveSuspendedByAdmin(true);
+          await KioskController.instance.unlock();
+          if (!mounted) return;
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (_) => BlockedScreen(userId: widget.userId, reason: blockRes.reason),
+            ),
+            (route) => false,
+          );
+          return;
+        }
+
+        final recovery = await AuthService.ensureValidSessionAfterUnblock();
+        if (!mounted || _blockSent) return;
+        if (recovery == SessionRecoveryOutcome.restored) {
+          ExamService.pingAppLogin(quizId: widget.quiz.id).ignore();
+          return;
+        }
+        if (recovery == SessionRecoveryOutcome.transientError) {
+          return;
+        }
+
         _pingTimer?.cancel();
         await KioskController.instance.unlock();
         await AuthService.logout();

@@ -75,7 +75,42 @@ class _SplashScreenState extends State<SplashScreen>
         ExamService.pingAppLogin();
         _navigate('/courses');
       } on TokenExpiredException {
-        // Token kedaluwarsa
+        // Token dicabut saat suspend → cek apakah masih terblokir (arah ke BlockedScreen
+        // tanpa menghapus kredensial), atau pulihkan sesi otomatis ke /courses jika sudah dibuka.
+        final userId = await AuthService.getUserId();
+        if (userId > 0) {
+          try {
+            final blocked = await ExamService.checkBlocked(userId: userId);
+            if (blocked.reachable && blocked.blocked && mounted) {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (_) => BlockedScreen(
+                    userId: userId,
+                    reason: blocked.reason,
+                  ),
+                ),
+              );
+              return;
+            }
+          } catch (_) {}
+        }
+
+        final recovery = await AuthService.ensureValidSessionAfterUnblock();
+        if (!mounted) return;
+        if (recovery == SessionRecoveryOutcome.restored) {
+          ExamService.pingAppLogin();
+          _navigate('/courses');
+          return;
+        }
+        if (recovery == SessionRecoveryOutcome.transientError && userId > 0) {
+          final pending = await OfflineQuizService.findPendingPackages(userId);
+          if (pending.isNotEmpty) {
+            _navigate('/courses');
+            return;
+          }
+          _navigate('/login');
+          return;
+        }
         await AuthService.logout();
         _navigate('/login');
       } on NetworkException {

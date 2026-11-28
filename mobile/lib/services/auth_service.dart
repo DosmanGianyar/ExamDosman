@@ -6,6 +6,13 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api_service.dart';
 
+/// Hasil pemulihan sesi REST API setelah blokir/suspend dibuka pengawas.
+enum SessionRecoveryOutcome {
+  restored,
+  transientError,
+  credentialsInvalid,
+}
+
 class AuthService {
   // Singleton
   static final AuthService _instance = AuthService._internal();
@@ -122,6 +129,64 @@ class AuthService {
     if (token == null || token.isEmpty) return false;
     ApiService.setToken(token);
     return true;
+  }
+
+  /// Pulihkan sesi REST API setelah blokir/suspend dibuka oleh pengawas.
+  /// - Cek token yang ada via `getSiteInfo`.
+  /// - Jika token dicabut saat suspend, lakukan silent re-login memakai
+  ///   username & password terenkripsi dengan retry agar gangguan jaringan sesaat
+  ///   tidak melempar siswa ke layar login.
+  static Future<SessionRecoveryOutcome> ensureValidSessionAfterUnblock({
+    int maxLoginAttempts = 2,
+    Duration retryDelay = const Duration(milliseconds: 600),
+  }) async {
+    final hasSession = await restoreSession();
+    if (hasSession) {
+      try {
+        await ApiService.getSiteInfo();
+        return SessionRecoveryOutcome.restored;
+      } on NetworkException {
+        return SessionRecoveryOutcome.transientError;
+      } catch (_) {
+        // TokenExpiredException / ApiException → lanjut silent re-login di bawah
+      }
+    }
+
+    final rawUsername = (await _storage.read(key: _keyUsername))?.trim() ?? '';
+    final rawPassword = await _storage.read(key: _keyPassword);
+    if (rawUsername.isEmpty || rawPassword == null || rawPassword.isEmpty) {
+      return SessionRecoveryOutcome.credentialsInvalid;
+    }
+
+    final attempts = maxLoginAttempts < 1 ? 1 : maxLoginAttempts;
+    for (var i = 0; i < attempts; i++) {
+      try {
+        await login(rawUsername, rawPassword);
+        return SessionRecoveryOutcome.restored;
+      } on NetworkException {
+        if (i + 1 < attempts) {
+          await Future<void>.delayed(retryDelay);
+          continue;
+        }
+        return SessionRecoveryOutcome.transientError;
+      } on ApiException catch (e) {
+        if (i + 1 < attempts) {
+          await Future<void>.delayed(retryDelay);
+          continue;
+        }
+        if (e.message.startsWith('Server error: 5')) {
+          return SessionRecoveryOutcome.transientError;
+        }
+        return SessionRecoveryOutcome.credentialsInvalid;
+      } catch (_) {
+        if (i + 1 < attempts) {
+          await Future<void>.delayed(retryDelay);
+          continue;
+        }
+        return SessionRecoveryOutcome.transientError;
+      }
+    }
+    return SessionRecoveryOutcome.transientError;
   }
 
   // ─── Full Login Flow ─────────────────────────────────────────────────────────

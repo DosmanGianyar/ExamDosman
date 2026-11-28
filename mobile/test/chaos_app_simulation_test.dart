@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dosman_ujian/config/app_config.dart';
 import 'package:dosman_ujian/screens/blocked_screen.dart';
 import 'package:dosman_ujian/screens/course_list_screen.dart';
+import 'package:dosman_ujian/screens/device_blocked_screen.dart';
 import 'package:dosman_ujian/services/api_service.dart';
 import 'package:dosman_ujian/services/auth_service.dart';
 import 'package:dosman_ujian/services/exam_service.dart';
@@ -53,6 +54,8 @@ void main() {
       switch (call.method) {
         case 'getAppFilesDir':
           return tempAppDir.path;
+        case 'getAndroidId':
+          return '0123456789abcdef';
         case 'isLockTaskActive':
         case 'isGuidedAccessActive':
           return isPinnedState;
@@ -1126,6 +1129,370 @@ void main() {
         // redirect_html tidak boleh di-encode jadi data URI; tetap fallback /webservice/pluginfile.php?token=...
         expect(html, isNot(contains(base64Encode(utf8.encode('<!DOCTYPE html><html><body>Redirect</body></html>')))));
         expect(html, contains('https://lms.sman1-gianyar.sch.id:9443/webservice/pluginfile.php/910/q/redirect_html.png?token=INIT_TOKEN_123'));
+      }, () => _NonClosingHttpClient(mock));
+    });
+  });
+
+  group('Grup 10: Pemulihan Otomatis ke Dashboard (/courses) Setelah Unblock Proktor', () {
+    String extractWsToken(http.Request req) {
+      if (req.method == 'POST') {
+        return Uri.splitQueryString(req.body)['wstoken'] ??
+            req.url.queryParameters['wstoken'] ??
+            '';
+      }
+      return req.url.queryParameters['wstoken'] ?? '';
+    }
+
+    testWidgets('BlockedScreen silently re-logins via /login/token.php and goes directly to /courses when old token was revoked', (tester) async {
+      var tokenRevokedMode = true;
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/check_blocked.php')) {
+          return http.Response(json.encode({'blocked': false, 'reason': ''}), 200);
+        }
+        if (req.url.path.endsWith('/webservice/rest/server.php')) {
+          final tok = extractWsToken(req);
+          if (tok == 'INIT_TOKEN_123' && tokenRevokedMode) {
+            return http.Response(
+              json.encode({
+                'exception': 'moodle_exception',
+                'errorcode': 'invalidtoken',
+                'message': 'Invalid token - token not found',
+              }),
+              200,
+            );
+          }
+          return http.Response(json.encode({'userid': 2003, 'fullname': 'Siswa Uji'}), 200);
+        }
+        if (req.url.path.endsWith('/login/token.php')) {
+          tokenRevokedMode = false;
+          return http.Response(json.encode({'token': 'NEW_TOKEN_AFTER_UNBLOCK'}), 200);
+        }
+        if (req.url.path.endsWith('/app_ping.php')) {
+          return http.Response(json.encode({'success': true, 'lock_status': 1}), 200);
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            routes: {
+              '/': (_) => const BlockedScreen(userId: 2003, reason: 'Diblokir sementara'),
+              '/courses': (_) => const Scaffold(body: Text('DASHBOARD_AFTER_UNBLOCK')),
+              '/login': (_) => const Scaffold(body: Text('SHOULD_NOT_HIT_LOGIN')),
+            },
+          ),
+        );
+
+        await tester.tap(find.text('Cek Status Lagi'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('DASHBOARD_AFTER_UNBLOCK'), findsOneWidget);
+        expect(find.text('SHOULD_NOT_HIT_LOGIN'), findsNothing);
+        expect(storage['dosman_token'], 'NEW_TOKEN_AFTER_UNBLOCK');
+      }, () => _NonClosingHttpClient(mock));
+    });
+
+    testWidgets('BlockedScreen stays put on transient network error during re-login after unblock and enters /courses once network recovers', (tester) async {
+      var transientNetworkFailure = true;
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/check_blocked.php')) {
+          return http.Response(json.encode({'blocked': false, 'reason': ''}), 200);
+        }
+        if (req.url.path.endsWith('/webservice/rest/server.php')) {
+          final tok = extractWsToken(req);
+          if (tok == 'INIT_TOKEN_123') {
+            return http.Response(
+              json.encode({
+                'exception': 'moodle_exception',
+                'errorcode': 'invalidtoken',
+                'message': 'Invalid token - token not found',
+              }),
+              200,
+            );
+          }
+          return http.Response(json.encode({'userid': 2003, 'fullname': 'Siswa Uji'}), 200);
+        }
+        if (req.url.path.endsWith('/login/token.php')) {
+          if (transientNetworkFailure) {
+            throw const SocketException('Temporary Wi-Fi blip');
+          }
+          return http.Response(json.encode({'token': 'RECOVERED_TOKEN_999'}), 200);
+        }
+        if (req.url.path.endsWith('/app_ping.php')) {
+          return http.Response(json.encode({'success': true, 'lock_status': 1}), 200);
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            routes: {
+              '/': (_) => const BlockedScreen(userId: 2003, reason: 'Diblokir sementara'),
+              '/courses': (_) => const Scaffold(body: Text('DASHBOARD_AFTER_RETRY')),
+              '/login': (_) => const Scaffold(body: Text('SHOULD_NOT_HIT_LOGIN')),
+            },
+          ),
+        );
+
+        await tester.tap(find.text('Cek Status Lagi'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 700));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Akun Diblokir'), findsOneWidget);
+        expect(find.text('SHOULD_NOT_HIT_LOGIN'), findsNothing);
+        expect(find.textContaining('Menyambungkan ulang sesi ke dashboard'), findsOneWidget);
+
+        transientNetworkFailure = false;
+        await tester.tap(find.text('Cek Status Lagi'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('DASHBOARD_AFTER_RETRY'), findsOneWidget);
+        expect(storage['dosman_token'], 'RECOVERED_TOKEN_999');
+      }, () => _NonClosingHttpClient(mock));
+    });
+
+    testWidgets('DeviceBlockedScreen restores session and navigates directly to /courses when device is unblocked', (tester) async {
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/check_device.php')) {
+          return http.Response(json.encode({'blocked': false, 'reason': '', 'blocked_at': 0}), 200);
+        }
+        if (req.url.path.endsWith('/webservice/rest/server.php')) {
+          final tok = extractWsToken(req);
+          if (tok == 'INIT_TOKEN_123') {
+            return http.Response(
+              json.encode({
+                'exception': 'moodle_exception',
+                'errorcode': 'invalidtoken',
+                'message': 'Invalid token',
+              }),
+              200,
+            );
+          }
+          return http.Response(json.encode({'userid': 2003, 'fullname': 'Siswa Uji'}), 200);
+        }
+        if (req.url.path.endsWith('/login/token.php')) {
+          return http.Response(json.encode({'token': 'DEVICE_UNBLOCKED_TOKEN'}), 200);
+        }
+        if (req.url.path.endsWith('/app_ping.php')) {
+          return http.Response(json.encode({'success': true, 'lock_status': 1}), 200);
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            routes: {
+              '/': (_) => const DeviceBlockedScreen(reason: 'Perangkat diblokir sementara'),
+              '/courses': (_) => const Scaffold(body: Text('DASHBOARD_FROM_DEVICE_UNBLOCK')),
+              '/login': (_) => const Scaffold(body: Text('SHOULD_NOT_HIT_LOGIN')),
+            },
+          ),
+        );
+        await tester.pump();
+
+        await tester.tap(find.text('Muat Ulang'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('DASHBOARD_FROM_DEVICE_UNBLOCK'), findsOneWidget);
+        expect(find.text('SHOULD_NOT_HIT_LOGIN'), findsNothing);
+        expect(storage['dosman_token'], 'DEVICE_UNBLOCKED_TOKEN');
+      }, () => _NonClosingHttpClient(mock));
+    });
+  });
+
+  group('Grup 11: Label Tombol Lanjutkan vs Kirim Jawaban Berbasis Sisa Waktu', () {
+    OfflineQuizPackage buildSampleUnsentPackage({
+      required int quizId,
+      required int endTimeEpochSec,
+      OfflineSubmissionStatus status = OfflineSubmissionStatus.inProgress,
+    }) {
+      return OfflineQuizPackage(
+        quizId: quizId,
+        courseId: 10,
+        attemptId: 8801 + quizId,
+        userId: 2003,
+        quizName: 'SAS BAHASA INDONESIA',
+        endTimeEpochSec: endTimeEpochSec,
+        submissionStatus: status,
+        questions: [
+          OfflineQuestion(
+            slot: 1,
+            number: 1,
+            type: 'multichoice',
+            questionHtml: '<p>Soal 1</p>',
+            answerFieldName: 'q100:1_answer',
+            sequenceCheckName: 'q100:1_:sequencecheck',
+            sequenceCheckValue: '1',
+            options: const [
+              OfflineOption(value: '0', labelLetter: 'A', html: '<p>A</p>'),
+              OfflineOption(value: '1', labelLetter: 'B', html: '<p>B</p>'),
+            ],
+            selectedValue: '0',
+          ),
+        ],
+      );
+    }
+
+    MockClient buildCourseListMock() {
+      return MockClient((req) async {
+        if (req.url.path.endsWith('/webservice/rest/server.php')) {
+          final bodyMap = req.method == 'POST'
+              ? Uri.splitQueryString(req.body)
+              : req.url.queryParameters;
+          final fn = bodyMap['wsfunction'] ?? '';
+          if (fn == 'core_user_get_users_by_field') {
+            return http.Response(
+              json.encode([{'id': 2003, 'fullname': '01 Siswa Uji', 'department': 'XII A'}]),
+              200,
+            );
+          }
+          if (fn == 'core_enrol_get_users_courses') {
+            return http.Response(
+              json.encode([
+                {'id': 10, 'fullname': 'BAHASA INDONESIA', 'shortname': 'BIND'}
+              ]),
+              200,
+            );
+          }
+        }
+        if (req.url.path.endsWith('/app_ping.php')) {
+          return http.Response(json.encode({'success': true, 'lock_status': 1}), 200);
+        }
+        if (req.url.path.endsWith('/check_blocked.php')) {
+          return http.Response(json.encode({'blocked': false, 'reason': ''}), 200);
+        }
+        return http.Response('{}', 200);
+      });
+    }
+
+    test('isPackageTimeExpired distinguishes active vs expired deadline using auto-submit buffer', () {
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      expect(
+        OfflineQuizService.isPackageTimeExpired(
+          buildSampleUnsentPackage(quizId: 1, endTimeEpochSec: 0),
+          nowServerEpochSec: nowSec,
+        ),
+        isFalse,
+      );
+      expect(
+        OfflineQuizService.isPackageTimeExpired(
+          buildSampleUnsentPackage(quizId: 2, endTimeEpochSec: nowSec + 600),
+          nowServerEpochSec: nowSec,
+        ),
+        isFalse,
+      );
+      expect(
+        OfflineQuizService.isPackageTimeExpired(
+          buildSampleUnsentPackage(quizId: 3, endTimeEpochSec: nowSec + 10),
+          nowServerEpochSec: nowSec,
+        ),
+        isTrue,
+      );
+      expect(
+        OfflineQuizService.isPackageTimeExpired(
+          buildSampleUnsentPackage(quizId: 4, endTimeEpochSec: nowSec - 60),
+          nowServerEpochSec: nowSec,
+        ),
+        isTrue,
+      );
+    });
+
+    testWidgets('CourseListScreen shows only Lanjutkan (without Kirim or Kode Proktor) when inProgress time still remains', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await tester.runAsync(() async {
+        await OfflineQuizService.savePackage(
+          buildSampleUnsentPackage(
+            quizId: 301,
+            endTimeEpochSec: nowSec + 1800,
+          ),
+        );
+      });
+
+      final mock = buildCourseListMock();
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          const MaterialApp(home: CourseListScreen()),
+        );
+        for (int i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.text('Ujian Sedang Berlangsung'), findsOneWidget);
+        expect(find.text('Lanjutkan'), findsAtLeastNWidgets(2));
+        expect(find.text('Lanjutkan & Kirim'), findsNothing);
+        expect(find.text('Kirim Jawaban'), findsNothing);
+        expect(find.text('Kirim Langsung'), findsNothing);
+        expect(find.text('Kode Proktor'), findsNothing);
+        expect(find.text('Kirim Kode Proktor'), findsNothing);
+
+        await tester.tap(find.text('Nanti'));
+        for (int i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+
+        expect(find.text('Lanjutkan'), findsOneWidget);
+        expect(find.text('Kirim Kode Proktor'), findsNothing);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+      }, () => _NonClosingHttpClient(mock));
+    });
+
+    testWidgets('CourseListScreen shows Kirim Jawaban and Kode Proktor once inProgress time is expired', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await tester.runAsync(() async {
+        await OfflineQuizService.savePackage(
+          buildSampleUnsentPackage(
+            quizId: 302,
+            endTimeEpochSec: nowSec - 60,
+          ),
+        );
+      });
+
+      final mock = buildCourseListMock();
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          const MaterialApp(home: CourseListScreen()),
+        );
+        for (int i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.text('Waktu Ujian Habis — Kirim Jawaban'), findsOneWidget);
+        expect(find.text('Kirim Jawaban'), findsAtLeastNWidgets(2));
+        expect(find.text('Kode Proktor'), findsOneWidget);
+        expect(find.text('Kirim Kode Proktor'), findsOneWidget);
+        expect(find.text('Lanjutkan'), findsNothing);
+        expect(find.text('Lanjutkan & Kirim'), findsNothing);
+
+        await tester.tap(find.text('Nanti'));
+        for (int i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+
+        expect(find.text('Kirim Jawaban'), findsOneWidget);
+        expect(find.text('Kirim Kode Proktor'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
       }, () => _NonClosingHttpClient(mock));
     });
   });

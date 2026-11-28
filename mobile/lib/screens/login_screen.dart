@@ -143,8 +143,8 @@ class _LoginScreenState extends State<LoginScreen>
             return;
           }
           if (regResult.deviceBlocked && mounted) {
-            await AuthService.logout();
-            KioskController.instance.unlock();
+            await AuthService.saveBlockedStatus(true);
+            await KioskController.instance.unlock();
             if (!mounted) return;
             Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(

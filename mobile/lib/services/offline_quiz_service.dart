@@ -826,6 +826,25 @@ class OfflineQuizService {
     return diff > 0 ? diff : 0;
   }
 
+  /// Cek apakah waktu ujian [pkg] sudah habis mengikuti jam server
+  /// (atau offset jam server tersimpan pada paket bila sesi ini belum sinkron).
+  static bool isPackageTimeExpired(
+    OfflineQuizPackage pkg, {
+    int? nowServerEpochSec,
+  }) {
+    if (pkg.endTimeEpochSec <= 0) return false;
+    final effectiveNow = nowServerEpochSec ??
+        (ApiService.hasServerClockSync
+            ? ApiService.serverNowEpochSec
+            : (DateTime.now().millisecondsSinceEpoch ~/ 1000) +
+                pkg.serverClockOffsetSec);
+    return computeEffectiveRemainingSec(
+          endTimeEpochSec: pkg.endTimeEpochSec,
+          nowServerEpochSec: effectiveNow,
+        ) <=
+        0;
+  }
+
   /// Hitung dua ambang waktu silent autosave (~5 menit & ~1 menit sebelum berakhir)
   /// dengan jitter deterministik berbasis [attemptId] agar request siswa tidak menumpuk bersamaan.
   static ({int firstCheckpointSec, int secondCheckpointSec})

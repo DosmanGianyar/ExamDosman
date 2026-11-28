@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/exam_service.dart';
 import '../theme/exam_theme.dart';
@@ -58,31 +57,29 @@ class _BlockedScreenState extends State<BlockedScreen> {
         await AuthService.saveBlockedStatus(false);
         await AuthService.saveSuspendedByAdmin(false);
         await ExamService.clearPendingSuspend();
-        // Pastikan token REST API aktif kembali setelah di-unsuspend
-        // (suspend_student.php menghapus token lama di server).
-        final hasSession = await AuthService.restoreSession();
-        bool tokenOk = false;
-        if (hasSession) {
-          try {
-            await ApiService.getSiteInfo();
-            tokenOk = true;
-          } catch (_) {
-            tokenOk = false;
-          }
-        }
-        if (!tokenOk) {
-          final uname = await AuthService.getUsername();
-          final pwd = await AuthService.getPassword();
-          if (uname.isNotEmpty && pwd != null && pwd.isNotEmpty) {
-            try {
-              await AuthService.login(uname, pwd);
-              tokenOk = true;
-            } catch (_) {}
-          }
-        }
+
+        final recovery = await AuthService.ensureValidSessionAfterUnblock();
         if (!mounted) return;
+
+        if (recovery == SessionRecoveryOutcome.transientError) {
+          setState(() {
+            _statusText =
+                'Blokir sudah dibuka. Menyambungkan ulang sesi ke dashboard...';
+          });
+          return;
+        }
+
+        if (recovery == SessionRecoveryOutcome.restored) {
+          ExamService.pingAppLogin().ignore();
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            '/courses',
+            (route) => false,
+          );
+          return;
+        }
+
         Navigator.of(context).pushNamedAndRemoveUntil(
-          tokenOk ? '/courses' : '/login',
+          '/login',
           (route) => false,
         );
         return;
