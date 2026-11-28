@@ -3,6 +3,7 @@ import UIKit
 import CFNetwork
 import AudioToolbox
 import AVFoundation
+import CryptoKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -230,6 +231,10 @@ import AVFoundation
                     result(nil)
                 }
 
+            case "signExamRequest":
+                let payload = (call.arguments as? [String: Any])?["payload"] as? String ?? ""
+                result(payload.isEmpty ? "" : self.signExamPayload(payload))
+
             default:
                 result(FlutterMethodNotImplemented)
             }
@@ -456,6 +461,18 @@ import AVFoundation
             }
         }
         return false
+    }
+
+    private func signExamPayload(_ payload: String) -> String {
+        let maskedKey: [UInt8] = [
+            30, 53, 41, 55, 59, 52, 31, 34, 59, 55, 121, 9, 23, 27, 20, 107,
+            29, 51, 59, 52, 35, 59, 40, 26, 104, 106, 104, 108, 123, 18, 55, 57
+        ]
+        var rawKey = maskedKey.map { $0 ^ 0x5A }
+        let key = SymmetricKey(data: Data(rawKey))
+        for i in rawKey.indices { rawKey[i] = 0 }
+        let auth = HMAC<SHA256>.authenticationCode(for: Data(payload.utf8), using: key)
+        return auth.map { String(format: "%02x", $0) }.joined()
     }
 
     private func isJailbroken() -> Bool {

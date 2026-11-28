@@ -691,6 +691,15 @@ class MainActivity : FlutterActivity() {
                     result.success(filesDir.absolutePath)
                 }
 
+                "signExamRequest" -> {
+                    val payload = call.argument<String>("payload") ?: ""
+                    if (payload.isEmpty()) {
+                        result.success("")
+                    } else {
+                        result.success(ExamAppSigner.sign(payload))
+                    }
+                }
+
                 else -> result.notImplemented()
             }
         }

@@ -535,9 +535,17 @@ class ExamService {
         'app_build': kBuildNumber,
       };
       if (quizId > 0) bodyMap['quizid'] = quizId;
+      final sigHeaders = await KioskController.instance.buildSignedRequestHeaders(
+        action: 'app_ping',
+        token: token,
+      );
       final resp = await http.post(
         uri,
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': AppConfig.examBrowserUserAgent,
+          ...sigHeaders,
+        },
         body: json.encode(bodyMap),
       ).timeout(const Duration(seconds: 5));
       sw.stop();
@@ -650,10 +658,18 @@ class ExamService {
       final uri = Uri.parse(
         '${AppConfig.moodleUrl}/local/dosman_ujian/register_device.php',
       );
+      final sigHeaders = await KioskController.instance.buildSignedRequestHeaders(
+        action: 'register_device',
+        token: token,
+      );
       final resp = await http
           .post(
             uri,
-            headers: {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': AppConfig.examBrowserUserAgent,
+              ...sigHeaders,
+            },
             body: json.encode({
               'token': token,
               'device_id': deviceId,

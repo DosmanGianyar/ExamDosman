@@ -74,10 +74,53 @@ class quizaccess_dosmanexam extends quizaccess_rule_base {
         }
 
         $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+        $uaMatched = false;
         foreach (self::ALLOWED_UA as $pattern) {
             if (stripos($ua, $pattern) !== false) {
-                return false; // UA cocok — izinkan
+                $uaMatched = true;
+                break;
             }
+        }
+
+        if ($uaMatched) {
+            global $CFG;
+            if (\is_siteadmin($USER)) {
+                return false;
+            }
+            $devHelper = $CFG->dirroot . '/local/dosman_ujian/device_id_helper.inc.php';
+            if (file_exists($devHelper)) {
+                require_once($devHelper);
+                if (function_exists('dosman_is_reviewer_username') && dosman_is_reviewer_username((string)($USER->username ?? ''))) {
+                    return false;
+                }
+            }
+
+            $guardMode = strtolower(trim((string)(get_config('local_dosman_ujian', 'strict_app_guard') ?: 'monitor')));
+            if ($guardMode === 'enforce') {
+                // 1. Wajib punya sesi aktif & segar di appstatus (bukti aplikasi resmi mengirim ping).
+                $appRow = $DB->get_record('local_dosman_ujian_appstatus', ['userid' => (int)$USER->id]);
+                if (!$appRow || (int)$appRow->lock_status !== 1 || (int)$appRow->lastping < (time() - 300)) {
+                    return '⛔ Akses Ditolak — Sesi aplikasi resmi EXAM DOSMAN tidak aktif. Buka ulang aplikasi resmi.';
+                }
+                if (property_exists($appRow, 'sig_verified') && (int)$appRow->sig_verified !== 1) {
+                    return '⛔ Akses Ditolak — Sesi aplikasi belum terverifikasi. Perbarui EXAM DOSMAN ke versi terbaru.';
+                }
+
+                // 2. Pada Web Service call (API mobile), wajib menyertakan tanda tangan kriptografis HMAC native.
+                if ((defined('WS_SERVER') && WS_SERVER) || !empty($_REQUEST['wstoken'])) {
+                    $sigHelper = $CFG->dirroot . '/local/dosman_ujian/app_signature_helper.inc.php';
+                    if (file_exists($sigHelper)) {
+                        require_once($sigHelper);
+                        $wsToken = trim((string)($_REQUEST['wstoken'] ?? ''));
+                        $sigCheck = dosman_verify_app_signature('ws_api', $wsToken);
+                        if (!$sigCheck['valid']) {
+                            return '⛔ Akses Ditolak — Tanda tangan kriptografis aplikasi tidak valid. Akses dari aplikasi/script tidak resmi diblokir.';
+                        }
+                    }
+                }
+            }
+
+            return false; // UA + (jika enforce) sesi & signature cocok — izinkan
         }
 
         // UA tidak cocok — blokir dengan petunjuk download config SEB

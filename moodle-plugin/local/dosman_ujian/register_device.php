@@ -24,9 +24,10 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Headers: Content-Type, X-Dosman-Ts, X-Dosman-Nonce, X-Dosman-Sig, X-Dosman-Ver');
 
 require_once __DIR__ . '/device_id_helper.inc.php';
+require_once __DIR__ . '/app_signature_helper.inc.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -104,6 +105,17 @@ try {
     }
 
     $now = time();
+    $sigCheck  = dosman_verify_app_signature('register_device', $token, null, $now);
+    $guardMode = dosman_get_strict_app_guard_mode($pdo, $prefix);
+    if ($guardMode === 'enforce' && !$sigCheck['valid'] && !dosman_is_protected_user($pdo, $prefix, $userid)) {
+        echo json_encode([
+            'success'         => true,
+            'device_blocked'  => false,
+            'update_required' => true,
+            'block_reason'    => 'Aplikasi tidak terverifikasi. Wajib gunakan EXAM DOSMAN resmi versi terbaru.',
+        ]);
+        exit;
+    }
     $storageDeviceId = dosman_normalize_storage_device_id($deviceId, $userid);
 
     // Ambil last_seen device terdahulu sebelum di-update agar validasi jatah 1x login

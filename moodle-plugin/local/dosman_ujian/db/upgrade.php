@@ -203,5 +203,16 @@ function xmldb_local_dosman_ujian_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026050200, 'local', 'dosman_ujian');
     }
 
+    if ($oldversion < 2026050300) {
+        $appstatusTable = new xmldb_table('local_dosman_ujian_appstatus');
+        if ($dbman->table_exists($appstatusTable)) {
+            $field = new xmldb_field('sig_verified', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            if (!$dbman->field_exists($appstatusTable, $field)) {
+                $dbman->add_field($appstatusTable, $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026050300, 'local', 'dosman_ujian');
+    }
+
     return true;
 }

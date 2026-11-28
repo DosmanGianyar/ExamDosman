@@ -25,6 +25,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import java.io.File
 
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
+
 /**
  * State machine terpusat untuk status kiosk, cooldown lock task,
  * dedup event Bluetooth, serta keputusan pelanggaran loop 1-detik di Android.
@@ -787,5 +790,30 @@ object ExamSecurityGuard {
         ).map { action ->
             Intent(action).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         }
+    }
+}
+
+/**
+ * Penanda tangan permintaan kriptografis native (HMAC-SHA256) agar server Moodle
+ * dapat memverifikasi permintaan berasal dari aplikasi resmi EXAM DOSMAN,
+ * bukan script atau aplikasi buatan pihak ketiga.
+ */
+object ExamAppSigner {
+    private val maskedKey = intArrayOf(
+        30, 53, 41, 55, 59, 52, 31, 34, 59, 55, 121, 9, 23, 27, 20, 107,
+        29, 51, 59, 52, 35, 59, 40, 26, 104, 106, 104, 108, 123, 18, 55, 57,
+    )
+
+    fun sign(payload: String): String {
+        val rawKey = ByteArray(maskedKey.size) { i -> (maskedKey[i] xor 0x5A).toByte() }
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(rawKey, "HmacSHA256"))
+        val digest = mac.doFinal(payload.toByteArray(Charsets.UTF_8))
+        rawKey.fill(0)
+        val sb = StringBuilder(digest.size * 2)
+        for (b in digest) {
+            sb.append(String.format("%02x", b.toInt() and 0xFF))
+        }
+        return sb.toString()
     }
 }

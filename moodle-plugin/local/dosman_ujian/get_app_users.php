@@ -23,6 +23,7 @@ header('Cache-Control: no-store, no-cache');
 header('Access-Control-Allow-Origin: *');
 
 require_once __DIR__ . '/device_id_helper.inc.php';
+require_once __DIR__ . '/app_signature_helper.inc.php';
 
 $token  = trim((string)($_GET['token'] ?? ''));
 $apiKey = trim((string)($_GET['apikey'] ?? ''));
@@ -115,7 +116,9 @@ try {
         ];
     }
 
-    // Ambil setting minimum build & mode akses jaringan dari plugin config
+    // Ambil setting minimum build, mode akses jaringan, & verifikasi aplikasi dari plugin config
+    $strictAppGuard    = dosman_get_strict_app_guard_mode($pdo, $prefix);
+    $hasSigCol         = dosman_pdo_has_column($pdo, "{$prefix}local_dosman_ujian_appstatus", 'sig_verified');
     $minAndroidBuild   = 0;
     $minIosBuild       = 0;
     $networkAccessMode = 'both';
@@ -176,6 +179,7 @@ try {
                    IFNULL(a.platform, '') AS raw_platform,
                    IFNULL(a.app_version, '') AS app_version,
                    IFNULL(a.app_build, 0) AS app_build,
+                   " . ($hasSigCol ? "IFNULL(a.sig_verified, 0)" : "0") . " AS sig_verified,
                    IFNULL(q.name, '') AS quiz_name,
                    CASE 
                      WHEN (a.lastping IS NOT NULL AND a.lastping > UNIX_TIMESTAMP() - 300 AND a.lock_status IN (1, 2, 3)) THEN
@@ -269,6 +273,7 @@ try {
         $isOnline     = (int)$r->is_online;
         $liveQuizId   = $activeQuizMap[$uid]['quizid'] ?? 0;
         $liveQuizName = $activeQuizMap[$uid]['quizname'] ?? '';
+        $sigVerified  = (int)($r->sig_verified ?? 0);
 
         $isUnresponsive = 0;
         if ($lockStatus !== 2 && $lockStatus !== 3) {
@@ -278,6 +283,8 @@ try {
                 $isUnresponsive = 1;
             }
         }
+        $isNoOfficialApp = ($liveQuizId > 0 && $lastPing <= 0) ? 1 : 0;
+        $isUnverifiedClient = ($liveQuizId > 0 && ($lastPing <= 0 || ($strictAppGuard !== 'off' && $sigVerified === 0))) ? 1 : 0;
 
         $clientType = (string)$r->client_type;
         if ($clientType === 'none' && $isUnresponsive === 1) {
@@ -327,14 +334,20 @@ try {
             'quiz_name'       => $liveQuizName,
             'client_type'     => $clientType,
             'device_platform' => $devicePlat,
-            'device_model'    => $deviceModel,
-            'app_version'     => $finalAppVer,
-            'app_build'       => $finalAppBuild,
+            'device_model'         => $deviceModel,
+            'app_version'          => $finalAppVer,
+            'app_build'            => $finalAppBuild,
+            'sig_verified'         => $sigVerified,
+            'is_no_official_app'   => $isNoOfficialApp,
+            'is_unverified_client' => $isUnverifiedClient,
         ];
     }
 
-    // Prioritaskan siswa yang Tidak Merespons saat kuis masih aktif di bagian teratas daftar Live
+    // Prioritaskan siswa tanpa aplikasi resmi / tidak merespons saat kuis aktif di bagian teratas daftar Live
     usort($users, static function (array $a, array $b): int {
+        $aAnomaly = ($a['is_no_official_app'] === 1 || $a['is_unverified_client'] === 1) ? 1 : 0;
+        $bAnomaly = ($b['is_no_official_app'] === 1 || $b['is_unverified_client'] === 1) ? 1 : 0;
+        if ($aAnomaly !== $bAnomaly) return $bAnomaly <=> $aAnomaly;
         $aUnrespQuiz = ($a['is_unresponsive'] === 1 && $a['current_quizid'] > 0) ? 1 : 0;
         $bUnrespQuiz = ($b['is_unresponsive'] === 1 && $b['current_quizid'] > 0) ? 1 : 0;
         if ($aUnrespQuiz !== $bUnrespQuiz) return $bUnrespQuiz <=> $aUnrespQuiz;
@@ -350,6 +363,7 @@ try {
             'min_android_build'   => $minAndroidBuild,
             'min_ios_build'       => $minIosBuild,
             'network_access_mode' => $networkAccessMode,
+            'strict_app_guard'    => $strictAppGuard,
         ],
         'users'         => $users,
     ]);

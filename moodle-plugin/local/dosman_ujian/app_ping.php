@@ -19,9 +19,10 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Headers: Content-Type, X-Dosman-Ts, X-Dosman-Nonce, X-Dosman-Sig, X-Dosman-Ver');
 
 require_once __DIR__ . '/device_id_helper.inc.php';
+require_once __DIR__ . '/app_signature_helper.inc.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -87,6 +88,19 @@ try {
 
     $now = time();
     $ip  = $_SERVER['REMOTE_ADDR'] ?? '';
+    $sigCheck  = dosman_verify_app_signature('app_ping', $token, null, $now);
+    $guardMode = dosman_get_strict_app_guard_mode($pdo, $prefix);
+    if ($guardMode === 'enforce' && !$sigCheck['valid'] && !dosman_is_protected_user($pdo, $prefix, $userid)) {
+        http_response_code(403);
+        echo json_encode([
+            'success'           => false,
+            'signature_invalid' => true,
+            'message'           => 'Tanda tangan aplikasi resmi tidak valid.',
+        ]);
+        exit;
+    }
+    $sigVal    = $sigCheck['valid'] ? 1 : 0;
+    $hasSigCol = dosman_pdo_has_column($pdo, "{$prefix}local_dosman_ujian_appstatus", 'sig_verified');
     $quizId = (int)($body['quizid'] ?? 0);
     $platform = trim((string)($body['platform'] ?? ''));
     $appVersion = mb_substr(trim((string)($body['app_version'] ?? '')), 0, 32);
@@ -103,8 +117,9 @@ try {
     }
 
     // Ambil lock_status, lastping, platform, current_quizid, dan versi app saat ini (jika ada)
+    $sigSelect = $hasSigCol ? ', sig_verified' : '';
     $stmtCur = $pdo->prepare(
-        "SELECT lock_status, lastping, platform, current_quizid, app_version, app_build
+        "SELECT lock_status, lastping, platform, current_quizid, app_version, app_build{$sigSelect}
            FROM {$prefix}local_dosman_ujian_appstatus
           WHERE userid = ? LIMIT 1"
     );
@@ -137,11 +152,19 @@ try {
 
     if (!$curRow) {
         // Belum ada record → insert baru dengan lock_status = 1
-        $pdo->prepare(
-            "INSERT INTO {$prefix}local_dosman_ujian_appstatus
-                (userid, lastping, ipaddress, lock_status, current_quizid, platform, app_version, app_build)
-             VALUES (?, ?, ?, 1, ?, ?, ?, ?)"
-        )->execute([$userid, $now, $ip, max(0, $effectiveQuizId), $platform, ($appVersion !== '' ? $appVersion : null), $appBuild]);
+        if ($hasSigCol) {
+            $pdo->prepare(
+                "INSERT INTO {$prefix}local_dosman_ujian_appstatus
+                    (userid, lastping, ipaddress, lock_status, current_quizid, platform, app_version, app_build, sig_verified)
+                 VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)"
+            )->execute([$userid, $now, $ip, max(0, $effectiveQuizId), $platform, ($appVersion !== '' ? $appVersion : null), $appBuild, $sigVal]);
+        } else {
+            $pdo->prepare(
+                "INSERT INTO {$prefix}local_dosman_ujian_appstatus
+                    (userid, lastping, ipaddress, lock_status, current_quizid, platform, app_version, app_build)
+                 VALUES (?, ?, ?, 1, ?, ?, ?, ?)"
+            )->execute([$userid, $now, $ip, max(0, $effectiveQuizId), $platform, ($appVersion !== '' ? $appVersion : null), $appBuild]);
+        }
         $finalStatus = 1;
     } else {
         $currentStatus = (int)$curRow->lock_status;
@@ -153,27 +176,46 @@ try {
         $nextVer       = ($appVersion !== '') ? $appVersion : $curVer;
         $nextBuild     = ($appBuild > 0 || $appVersion !== '') ? $appBuild : $curBuild;
         $verChanged    = ($nextVer !== $curVer || $nextBuild !== $curBuild);
+        $sigChanged    = $hasSigCol && ((int)($curRow->sig_verified ?? 0) !== $sigVal);
 
         if (in_array($currentStatus, [2, 3], true)) {
             // Diblokir atau dijeda — update bila interval >= 15s atau platform/quiz/versi berubah
-            if ($elapsedPing >= 15 || $platChanged || $quizChanged || $verChanged) {
-                $pdo->prepare(
-                    "UPDATE {$prefix}local_dosman_ujian_appstatus
-                        SET lastping = ?, ipaddress = ?, platform = ?, current_quizid = ?,
-                            app_version = ?, app_build = ?
-                      WHERE userid = ?"
-                )->execute([$now, $ip, $platform, $effectiveQuizId, ($nextVer !== '' ? $nextVer : null), $nextBuild, $userid]);
+            if ($elapsedPing >= 15 || $platChanged || $quizChanged || $verChanged || $sigChanged) {
+                if ($hasSigCol) {
+                    $pdo->prepare(
+                        "UPDATE {$prefix}local_dosman_ujian_appstatus
+                            SET lastping = ?, ipaddress = ?, platform = ?, current_quizid = ?,
+                                app_version = ?, app_build = ?, sig_verified = ?
+                          WHERE userid = ?"
+                    )->execute([$now, $ip, $platform, $effectiveQuizId, ($nextVer !== '' ? $nextVer : null), $nextBuild, $sigVal, $userid]);
+                } else {
+                    $pdo->prepare(
+                        "UPDATE {$prefix}local_dosman_ujian_appstatus
+                            SET lastping = ?, ipaddress = ?, platform = ?, current_quizid = ?,
+                                app_version = ?, app_build = ?
+                          WHERE userid = ?"
+                    )->execute([$now, $ip, $platform, $effectiveQuizId, ($nextVer !== '' ? $nextVer : null), $nextBuild, $userid]);
+                }
             }
             $finalStatus = $currentStatus;
         } else {
             // Normal → set lock_status = 1 (aktif), selalu sinkronkan current_quizid & versi app
-            if ($currentStatus !== 1 || $elapsedPing >= 15 || $platChanged || $quizChanged || $verChanged) {
-                $pdo->prepare(
-                    "UPDATE {$prefix}local_dosman_ujian_appstatus
-                        SET lastping = ?, ipaddress = ?, lock_status = 1, platform = ?, current_quizid = ?,
-                            app_version = ?, app_build = ?
-                      WHERE userid = ?"
-                )->execute([$now, $ip, $platform, $effectiveQuizId, ($nextVer !== '' ? $nextVer : null), $nextBuild, $userid]);
+            if ($currentStatus !== 1 || $elapsedPing >= 15 || $platChanged || $quizChanged || $verChanged || $sigChanged) {
+                if ($hasSigCol) {
+                    $pdo->prepare(
+                        "UPDATE {$prefix}local_dosman_ujian_appstatus
+                            SET lastping = ?, ipaddress = ?, lock_status = 1, platform = ?, current_quizid = ?,
+                                app_version = ?, app_build = ?, sig_verified = ?
+                          WHERE userid = ?"
+                    )->execute([$now, $ip, $platform, $effectiveQuizId, ($nextVer !== '' ? $nextVer : null), $nextBuild, $sigVal, $userid]);
+                } else {
+                    $pdo->prepare(
+                        "UPDATE {$prefix}local_dosman_ujian_appstatus
+                            SET lastping = ?, ipaddress = ?, lock_status = 1, platform = ?, current_quizid = ?,
+                                app_version = ?, app_build = ?
+                          WHERE userid = ?"
+                    )->execute([$now, $ip, $platform, $effectiveQuizId, ($nextVer !== '' ? $nextVer : null), $nextBuild, $userid]);
+                }
             }
             $finalStatus = 1;
         }

@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
+import 'kiosk_controller.dart';
 
 // ─── Custom Exceptions ───────────────────────────────────────────────────────
 
@@ -167,10 +168,15 @@ class ApiService {
         .replace(queryParameters: queryParams);
 
     try {
+      final sigHeaders = await KioskController.instance.buildSignedRequestHeaders(
+        action: 'ws_api',
+        token: activeToken,
+      );
       final response = await http
           .get(uri, headers: {
             'Accept': 'application/json',
             'User-Agent': AppConfig.examBrowserUserAgent,
+            ...sigHeaders,
           })
           .timeout(const Duration(seconds: 20));
 
@@ -230,6 +236,10 @@ class ApiService {
 
     final uri = Uri.parse('$moodleUrl/webservice/rest/server.php');
     try {
+      final sigHeaders = await KioskController.instance.buildSignedRequestHeaders(
+        action: 'ws_api',
+        token: activeToken,
+      );
       final response = await http
           .post(
             uri,
@@ -237,6 +247,7 @@ class ApiService {
               'Accept': 'application/json',
               'Content-Type': 'application/x-www-form-urlencoded',
               'User-Agent': AppConfig.examBrowserUserAgent,
+              ...sigHeaders,
             },
             body: formParams,
           )

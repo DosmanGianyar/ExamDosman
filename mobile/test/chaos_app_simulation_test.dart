@@ -42,6 +42,7 @@ void main() {
   late Directory tempAppDir;
   final storage = <String, String>{};
   final nativeCalls = <String>[];
+  final signedPayloads = <String>[];
   bool isPinnedState = true;
 
   // 1x1 PNG transparan valid (68 bytes)
@@ -58,6 +59,10 @@ void main() {
           return tempAppDir.path;
         case 'getAndroidId':
           return '0123456789abcdef';
+        case 'signExamRequest':
+          final args = call.arguments as Map<dynamic, dynamic>?;
+          signedPayloads.add((args?['payload'] as String?) ?? '');
+          return 'a'.padRight(64, 'f');
         case 'isLockTaskActive':
         case 'isGuidedAccessActive':
           return isPinnedState;
@@ -148,6 +153,7 @@ void main() {
   setUp(() async {
     storage.clear();
     nativeCalls.clear();
+    signedPayloads.clear();
     isPinnedState = true;
     ApiService.clearToken();
     ApiService.resetServerClockForTesting();
@@ -2024,6 +2030,56 @@ void main() {
         expect(find.text('REVIEWER_RESUMED_504'), findsOneWidget);
         expect(await ExamService.getActiveExamSessionMarker(), isNull);
       }, () => _NonClosingHttpClient(mock));
+    });
+  });
+
+  group('Grup 14: Native HMAC Request Signing Headers (Level 1 Anti-Fake-App)', () {
+    test('ApiService and ExamService include native HMAC signature headers on ws_api, app_ping, and register_device', () async {
+      final capturedHeaders = <String, Map<String, String>>{};
+      final mock = MockClient((req) async {
+        final key = '${req.method}:${req.url.path}';
+        capturedHeaders[key] = Map<String, String>.from(req.headers);
+        if (req.url.path.endsWith('/app_ping.php')) {
+          return http.Response(json.encode({'success': true, 'lock_status': 1}), 200);
+        }
+        if (req.url.path.endsWith('/register_device.php')) {
+          return http.Response(json.encode({'success': true, 'device_blocked': false}), 200);
+        }
+        return http.Response(json.encode({'userid': 2003, 'fullname': 'Siswa Uji'}), 200);
+      });
+
+      await http.runWithClient(() async {
+        await ApiService.call('core_webservice_get_site_info', const {});
+        await ApiService.callPost('mod_quiz_process_attempt', {'attemptid': 1});
+        await ExamService.pingAppLogin(quizId: 209);
+        await ExamService.registerDevice(
+          deviceId: 'aid_0123456789abcdef',
+          token: 'INIT_TOKEN_123',
+          platform: 'android',
+          model: 'TestPhone',
+        );
+      }, () => _NonClosingHttpClient(mock));
+
+      final expectedSig = 'a'.padRight(64, 'f');
+      for (final endpointKey in [
+        'GET:/webservice/rest/server.php',
+        'POST:/webservice/rest/server.php',
+        'POST:/local/dosman_ujian/app_ping.php',
+        'POST:/local/dosman_ujian/register_device.php',
+      ]) {
+        final hdrs = capturedHeaders[endpointKey]!;
+        final lower = {for (final e in hdrs.entries) e.key.toLowerCase(): e.value};
+        expect(lower['x-dosman-ts'], matches(RegExp(r'^\d{10,13}$')));
+        expect(lower['x-dosman-nonce'], matches(RegExp(r'^[0-9a-f]{16}$')));
+        expect(lower['x-dosman-sig'], expectedSig);
+        expect(lower['x-dosman-ver'], matches(RegExp(r'^\d+\.\d+\.\d+\+\d+$')));
+      }
+
+      expect(signedPayloads.length, 4);
+      expect(signedPayloads[0], contains('|ws_api|INIT_TOKEN_123'));
+      expect(signedPayloads[1], contains('|ws_api|INIT_TOKEN_123'));
+      expect(signedPayloads[2], contains('|app_ping|INIT_TOKEN_123'));
+      expect(signedPayloads[3], contains('|register_device|INIT_TOKEN_123'));
     });
   });
 }

@@ -836,6 +836,8 @@
         statusBadge = '<span class="badge badge-danger">&#x1F534; Terblokir</span>';
       } else if (isPaused) {
         statusBadge = '<span class="badge badge-warning">&#x23F8;&#xFE0F; Dijeda</span>';
+      } else if (u.is_no_official_app === 1) {
+        statusBadge = '<span class="badge badge-danger" style="background:rgba(220,38,38,0.22); color:#fca5a5; border:1px solid rgba(220,38,38,0.6);" title="Siswa tercatat mengerjakan kuis Moodle tanpa pernah mengirim ping dari aplikasi resmi EXAM DOSMAN (kemungkinan script/app tidak resmi)">&#x1F6A8; Tanpa App Resmi</span>';
       } else if (isUnresponsive && hasActiveQuiz) {
         statusBadge = '<span class="badge badge-warning" style="background:rgba(245,158,11,0.22); color:#fbbf24; border:1px solid rgba(245,158,11,0.55);" title="HP tidak mengirim ping lebih dari 95 detik saat kuis masih berlangsung (kemungkinan keluar aplikasi / force-close / sinyal putus)">&#x26A0;&#xFE0F; Tidak Merespons</span>';
       } else if (isUnresponsive) {
@@ -875,10 +877,16 @@
       const deviceModelHtml = u.device_model
         ? `<span style="font-size:0.71rem; color:var(--text-dim); max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Model HP: ${escapeHtml(u.device_model)}">${escapeHtml(u.device_model)}</span>`
         : '';
+      const sigBadgeHtml = (u.is_unverified_client === 1 && u.is_no_official_app !== 1)
+        ? '<span class="badge badge-warning" style="font-size:0.65rem; padding:1px 6px;" title="Aplikasi tidak mengirim tanda tangan HMAC resmi (versi lama atau client tidak resmi)">&#x26A0;&#xFE0F; Belum Terverifikasi</span>'
+        : (u.sig_verified === 1 && isOnline
+            ? '<span class="badge badge-success" style="font-size:0.65rem; padding:1px 6px;" title="Tanda tangan kriptografis aplikasi resmi terverifikasi">&#x1F6E1;&#xFE0F; Terverifikasi</span>'
+            : '');
       const deviceCellHtml = `
         <div style="display:flex; flex-direction:column; align-items:flex-start; gap:4px;">
           ${platformBadge}
           ${versionBadgeHtml}
+          ${sigBadgeHtml}
           ${deviceModelHtml}
         </div>
       `;

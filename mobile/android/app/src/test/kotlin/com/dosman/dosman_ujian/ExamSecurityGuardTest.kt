@@ -442,4 +442,14 @@ class ExamSecurityGuardTest {
         assertEquals(3, ExamSecurityGuard.buildDndSettingsIntents(context.packageName).size)
         assertEquals(3, ExamSecurityGuard.buildScreenPinningSettingsIntents().size)
     }
+
+    @Test
+    fun examAppSignerMatchesServerHmacTestVector() {
+        val digest = ExamAppSigner.sign("1795000000|a1b2c3d4e5f60708|ws_api|INIT_TOKEN_123")
+        assertEquals(
+            "e5c118bee00039b247ae2b5a01ebd19dc083b4ff344b4e23a18c918e1f2a98ed",
+            digest,
+        )
+        assertEquals(64, digest.length)
+    }
 }

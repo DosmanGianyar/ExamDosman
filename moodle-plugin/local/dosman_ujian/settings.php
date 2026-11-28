@@ -100,6 +100,19 @@ if ($hassiteconfig) {
         PARAM_RAW_TRIMMED
     ));
 
+    // Verifikasi aplikasi resmi tingkat 1 (sesi app_ping aktif + tanda tangan HMAC-SHA256)
+    $settings->add(new admin_setting_configselect(
+        'local_dosman_ujian/strict_app_guard',
+        'Verifikasi Keaslian Aplikasi (Tingkat 1 HMAC)',
+        'Mencegah akses kuis melalui script atau aplikasi buatan pihak ketiga meski User-Agent dipalsukan. Mulai dengan "Pantau & Tandai Anomali" selama masa transisi update, lalu ubah ke "Ketat Penuh" setelah semua siswa memakai v2.9.5+.',
+        'monitor',
+        [
+            'monitor' => 'Pantau & Tandai Anomali (Aman saat transisi update APK/iOS)',
+            'enforce' => 'Ketat Penuh (Wajib Sesi App Aktif + Tanda Tangan HMAC Resmi — Tolak Script/App Palsu)',
+            'off'     => 'Nonaktif (Hanya cek User-Agent)',
+        ]
+    ));
+
     // Tautan ke dashboard monitor
     $settings->add(new admin_setting_heading(
         'local_dosman_ujian/monitor_link',

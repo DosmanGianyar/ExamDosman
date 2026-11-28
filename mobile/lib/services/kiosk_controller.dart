@@ -4,11 +4,14 @@
 // ===========================
 
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
+import '../utils/app_version.dart';
+import 'api_service.dart';
 import 'auth_service.dart';
 import 'exam_service.dart';
 import '../screens/blocked_screen.dart';
@@ -387,6 +390,38 @@ class KioskController {
     try {
       await _channel.invokeMethod('setUserId', {'userId': userId});
     } catch (_) {}
+  }
+
+  /// Bangun header tanda tangan HMAC-SHA256 native untuk membuktikan request
+  /// berasal dari aplikasi resmi EXAM DOSMAN (Android Kotlin / iOS Swift).
+  Future<Map<String, String>> buildSignedRequestHeaders({
+    required String action,
+    required String token,
+  }) async {
+    final ts = ApiService.hasServerClockSync
+        ? ApiService.serverNowEpochSec
+        : (DateTime.now().millisecondsSinceEpoch ~/ 1000);
+    final rng = Random.secure();
+    final nonce = List<int>.generate(8, (_) => rng.nextInt(256))
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    final tokenPrefix = token.length > 16 ? token.substring(0, 16) : token;
+    final payload = '$ts|$nonce|$action|$tokenPrefix';
+
+    String sig = '';
+    try {
+      sig = (await _channel.invokeMethod<String>('signExamRequest', {
+            'payload': payload,
+          })) ??
+          '';
+    } catch (_) {}
+
+    return {
+      'X-Dosman-Ts': ts.toString(),
+      'X-Dosman-Nonce': nonce,
+      'X-Dosman-Ver': '$kAppVersion+$kBuildNumber',
+      if (sig.isNotEmpty) 'X-Dosman-Sig': sig,
+    };
   }
 
   /// Beritahu native apakah pengguna saat ini adalah akun reviewer.
