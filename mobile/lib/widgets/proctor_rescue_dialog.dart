@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import '../services/exam_service.dart';
 import '../services/offline_quiz_service.dart';
+import '../theme/exam_theme.dart';
 
 class ProctorRescueDialog {
   ProctorRescueDialog._();
@@ -25,19 +26,34 @@ class ProctorRescueDialog {
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          backgroundColor: const Color(0xFF0F172A),
+          backgroundColor: ExamTheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFFF59E0B), width: 1.4),
+            borderRadius: BorderRadius.circular(22),
+            side: const BorderSide(color: Color(0xFFFCD34D), width: 1.3),
           ),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.shield_rounded, color: Color(0xFFFBBF24), size: 24),
-              SizedBox(width: 8),
-              Expanded(
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: ExamTheme.warningSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.shield_rounded,
+                  color: ExamTheme.warning,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
                 child: Text(
                   'Kirim Darurat (Kode Proktor)',
-                  style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    color: ExamTheme.darkerText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -47,35 +63,62 @@ class ProctorRescueDialog {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${pkg.quizName} • ID #${pkg.attemptId}\n'
-                  'Jawaban terkunci di HP: ${pkg.answeredCount} / ${pkg.questions.length} soal.',
-                  style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 12.5, height: 1.45),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: ExamTheme.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${pkg.quizName} • ID #${pkg.attemptId}\n'
+                    'Jawaban terkunci di HP: ${pkg.answeredCount} / ${pkg.questions.length} soal.',
+                    style: const TextStyle(
+                      color: ExamTheme.primaryDeep,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.45,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 const Text(
                   'Masukkan Kode Kirim Darurat Proktor dari Dashboard Monitor Proktor (Tab Password Keluar & Keamanan):',
-                  style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 12.5, height: 1.45),
+                  style: TextStyle(
+                    color: ExamTheme.darkText,
+                    fontSize: 12.5,
+                    height: 1.45,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: codeCtrl,
                   obscureText: obscure,
                   enabled: !isSending,
-                  style: const TextStyle(color: Colors.white, letterSpacing: 1.2),
+                  style: const TextStyle(
+                    color: ExamTheme.darkerText,
+                    letterSpacing: 1.2,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'Kode Kirim Darurat Proktor',
-                    hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                    hintStyle: const TextStyle(
+                      color: ExamTheme.mutedText,
+                      fontSize: 13,
+                    ),
                     filled: true,
-                    fillColor: const Color(0xFF1E293B),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    fillColor: ExamTheme.softCard,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     suffixIcon: IconButton(
                       onPressed: isSending
                           ? null
                           : () => setDlgState(() => obscure = !obscure),
                       icon: Icon(
-                        obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                        color: Colors.white60,
+                        obscure
+                            ? Icons.visibility_off_rounded
+                            : Icons.visibility_rounded,
+                        color: ExamTheme.lightText,
                         size: 20,
                       ),
                     ),
@@ -87,13 +130,17 @@ class ProctorRescueDialog {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF7F1D1D).withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFF87171)),
+                      color: ExamTheme.dangerSoft,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFCA5A5)),
                     ),
                     child: Text(
                       errorMsg!,
-                      style: const TextStyle(color: Color(0xFFFECACA), fontSize: 12, height: 1.4),
+                      style: const TextStyle(
+                        color: ExamTheme.danger,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
                     ),
                   ),
                 ],
@@ -103,7 +150,10 @@ class ProctorRescueDialog {
           actions: [
             TextButton(
               onPressed: isSending ? null : () => Navigator.pop(ctx, null),
-              child: const Text('Batal', style: TextStyle(color: Colors.white60)),
+              child: const Text(
+                'Batal',
+                style: TextStyle(color: ExamTheme.lightText),
+              ),
             ),
             ElevatedButton.icon(
               onPressed: isSending
@@ -111,7 +161,9 @@ class ProctorRescueDialog {
                   : () async {
                       final code = codeCtrl.text.trim();
                       if (code.length < 4) {
-                        setDlgState(() => errorMsg = 'Masukkan minimal 4 karakter kode proktor.');
+                        setDlgState(
+                          () => errorMsg = 'Masukkan minimal 4 karakter kode proktor.',
+                        );
                         return;
                       }
                       setDlgState(() {
@@ -144,12 +196,17 @@ class ProctorRescueDialog {
                         });
                       }
                     },
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD97706)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD97706),
+              ),
               icon: isSending
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : const Icon(Icons.upload_rounded, size: 18),
               label: Text(isSending ? 'Mengirim...' : 'Proses Kirim Darurat'),
@@ -165,19 +222,34 @@ class ProctorRescueDialog {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF064E3B),
+        backgroundColor: ExamTheme.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: Color(0xFF34D399), width: 1.5),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFF86EFAC), width: 1.5),
         ),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.verified_rounded, color: Color(0xFF34D399), size: 28),
-            SizedBox(width: 10),
-            Expanded(
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: ExamTheme.successSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.verified_rounded,
+                color: ExamTheme.success,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
               child: Text(
                 'BUKTI KIRIM DARURAT BERHASIL',
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  color: ExamTheme.success,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -186,15 +258,27 @@ class ProctorRescueDialog {
           'Terkonfirmasi Server: ${savedRes.answeredSlots} / ${savedRes.totalSlots} soal berhasil disimpan dan dinilai di Moodle.\n\n'
           'Ujian: ${pkg.quizName} (ID #${pkg.attemptId})\n'
           'Salinan jawaban tetap tersimpan permanen di HP ini selama aplikasi tidak dihapus.',
-          style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 13, height: 1.5),
+          style: const TextStyle(
+            color: ExamTheme.darkText,
+            fontSize: 13,
+            height: 1.5,
+          ),
         ),
         actions: [
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () => Navigator.pop(ctx),
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981)),
-              child: const Text('Selesai', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF16A34A),
+              ),
+              child: const Text(
+                'Selesai',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ],

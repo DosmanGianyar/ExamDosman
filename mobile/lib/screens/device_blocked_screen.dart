@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import '../services/device_service.dart';
 import '../services/exam_service.dart';
 import '../services/kiosk_controller.dart';
+import '../theme/exam_theme.dart';
 
 class DeviceBlockedScreen extends StatefulWidget {
   const DeviceBlockedScreen({
@@ -71,127 +72,129 @@ class _DeviceBlockedScreenState extends State<DeviceBlockedScreen> {
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.of(context).padding.bottom;
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: ExamTheme.canvas,
       body: Stack(
         fit: StackFit.expand,
         children: [
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(32, 48, 32, 88),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // ── Ikon ───────────────────────────────────────────────────
-                    Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF7F1D1D).withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.phonelink_lock_rounded,
-                          color: Color(0xFFEF4444),
-                          size: 52,
+                padding: const EdgeInsets.fromLTRB(24, 36, 24, 88),
+                child: Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                  decoration: ExamTheme.cardDecoration(radius: 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 80,
+                        height: 80,
+                        decoration: const BoxDecoration(
+                          color: ExamTheme.dangerSoft,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.phonelink_lock_rounded,
+                            color: ExamTheme.danger,
+                            size: 40,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 28),
-
-                    // ── Judul ──────────────────────────────────────────────────
-                    const Text(
-                      'AKSES DIBLOKIR',
-                      style: TextStyle(
-                        color: Color(0xFFEF4444),
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 2,
+                      const SizedBox(height: 20),
+                      const Text(
+                        'AKSES DIBLOKIR',
+                        style: TextStyle(
+                          color: ExamTheme.danger,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // ── Alasan ─────────────────────────────────────────────────
-                    Text(
-                      widget.reason.isNotEmpty
-                          ? widget.reason
-                          : 'Perangkat ini telah diblokir karena terdeteksi pelanggaran ujian.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                        height: 1.6,
+                      const SizedBox(height: 12),
+                      Text(
+                        widget.reason.isNotEmpty
+                            ? widget.reason
+                            : 'Perangkat ini telah diblokir karena terdeteksi pelanggaran ujian.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: ExamTheme.darkText,
+                          fontSize: 13.5,
+                          height: 1.55,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 28),
-
-                    // ── Info box ───────────────────────────────────────────────
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1E293B),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFF334155)),
+                      const SizedBox(height: 20),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: ExamTheme.softCard,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: ExamTheme.divider),
+                        ),
+                        child: const Column(
+                          children: [
+                            Icon(
+                              Icons.support_agent_rounded,
+                              color: ExamTheme.primaryDeep,
+                              size: 24,
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'Hubungi pengawas ujian untuk informasi lebih lanjut.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: ExamTheme.darkerText,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                height: 1.45,
+                              ),
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Jika blokir sudah dibuka oleh pengawas, aplikasi akan otomatis diarahkan ke halaman utama.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: ExamTheme.lightText,
+                                fontSize: 11.5,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: const Column(
+                      const SizedBox(height: 18),
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.support_agent_rounded,
-                              color: Color(0xFF64748B), size: 22),
-                          SizedBox(height: 10),
-                          Text(
-                            'Hubungi pengawas ujian untuk informasi lebih lanjut.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Color(0xFF94A3B8),
-                              fontSize: 13,
-                              height: 1.5,
+                          SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.8,
+                              color: ExamTheme.primaryDeep,
                             ),
                           ),
-                          SizedBox(height: 6),
+                          SizedBox(width: 9),
                           Text(
-                            'Jika blokir sudah dibuka oleh pengawas, '
-                            'aplikasi akan otomatis diarahkan ke halaman utama.',
-                            textAlign: TextAlign.center,
+                            'Memantau status dari server...',
                             style: TextStyle(
-                              color: Color(0xFF64748B),
-                              fontSize: 11,
-                              height: 1.5,
+                              color: ExamTheme.lightText,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // ── Status polling ─────────────────────────────────────────
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: 13,
-                          height: 13,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 1.5,
-                            color: Color(0xFF475569),
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Text(
-                          'Memantau status dari server...',
-                          style: TextStyle(
-                              color: Color(0xFF475569), fontSize: 11),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 36),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-          // ── Tombol Keluar — pojok kiri bawah ─────────────────────────────
+          // Tombol Keluar — pojok kiri bawah
           Positioned(
             bottom: bottomPad + 16,
             left: 16,
@@ -207,33 +210,33 @@ class _DeviceBlockedScreenState extends State<DeviceBlockedScreen> {
                   await SystemNavigator.pop();
                 }
               },
-              backgroundColor: Colors.red.withValues(alpha: 0.15),
-              foregroundColor: Colors.red.withValues(alpha: 0.85),
-              elevation: 2,
+              backgroundColor: ExamTheme.dangerSoft,
+              foregroundColor: ExamTheme.danger,
+              elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: Colors.red.withValues(alpha: 0.3)),
+                side: const BorderSide(color: Color(0xFFFCA5A5)),
               ),
               icon: const Icon(Icons.exit_to_app_rounded, size: 16),
               label: const Text(
                 'Keluar',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),
             ),
           ),
-          // ── Tombol Muat Ulang — pojok kanan bawah ────────────────────────
+          // Tombol Muat Ulang — pojok kanan bawah
           Positioned(
             bottom: bottomPad + 16,
             right: 16,
             child: FloatingActionButton.extended(
               heroTag: 'btn_refresh',
               onPressed: _refreshing ? null : _refresh,
-              backgroundColor: const Color(0xFF1E293B),
-              foregroundColor: const Color(0xFF94A3B8),
+              backgroundColor: ExamTheme.surface,
+              foregroundColor: ExamTheme.primaryDeep,
               elevation: 2,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: Color(0xFF334155)),
+                side: const BorderSide(color: ExamTheme.divider),
               ),
               icon: _refreshing
                   ? const SizedBox(
@@ -241,13 +244,13 @@ class _DeviceBlockedScreenState extends State<DeviceBlockedScreen> {
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Color(0xFF94A3B8),
+                        color: ExamTheme.primaryDeep,
                       ),
                     )
                   : const Icon(Icons.refresh_rounded, size: 18),
               label: Text(
                 _refreshing ? 'Memuat...' : 'Muat Ulang',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),
             ),
           ),

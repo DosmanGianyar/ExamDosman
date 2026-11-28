@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/kiosk_controller.dart';
+import '../theme/exam_theme.dart';
 
 class DndPermissionScreen extends StatefulWidget {
   final String nextRoute;
@@ -80,139 +81,147 @@ class _DndPermissionScreenState extends State<DndPermissionScreen>
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: ExamTheme.canvas,
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => SystemNavigator.pop(),
-          backgroundColor: Colors.red.withValues(alpha: 0.15),
-          foregroundColor: Colors.red.withValues(alpha: 0.85),
-          elevation: 2,
+          backgroundColor: ExamTheme.dangerSoft,
+          foregroundColor: ExamTheme.danger,
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: Colors.red.withValues(alpha: 0.3)),
+            side: const BorderSide(color: Color(0xFFFCA5A5)),
           ),
           icon: const Icon(Icons.exit_to_app_rounded, size: 16),
           label: const Text(
             'Keluar',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
           ),
         ),
         floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: const Icon(
-                    Icons.do_not_disturb_on_rounded,
-                    size: 52,
-                    color: Color(0xFFEF4444),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                const Text(
-                  'Izin Diperlukan',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Aplikasi membutuhkan izin Do Not Disturb untuk memblokir '
-                  'telepon masuk dan notifikasi selama ujian berlangsung.',
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: Colors.white.withValues(alpha: 0.7),
-                    height: 1.6,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                  ),
-                  child: Column(
-                    children: [
-                      _step('1', 'Ketuk tombol Izinkan di bawah'),
-                      const SizedBox(height: 10),
-                      _step('2', 'Cari "Dosman Exam" di halaman yang terbuka'),
-                      const SizedBox(height: 10),
-                      _step('3', 'Aktifkan izin, lalu kembali ke aplikasi'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 40),
-                SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: ElevatedButton.icon(
-                    onPressed: _opening ? null : _requestPermission,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFF1D4ED8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 88),
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(maxWidth: 420),
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                decoration: ExamTheme.cardDecoration(radius: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 80,
+                      height: 80,
+                      decoration: const BoxDecoration(
+                        color: ExamTheme.dangerSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.do_not_disturb_on_rounded,
+                        size: 42,
+                        color: ExamTheme.danger,
                       ),
                     ),
-                    icon: _opening
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white70,
-                            ),
-                          )
-                        : const Icon(Icons.settings_rounded, size: 20),
-                    label: Text(
-                      _opening ? 'Membuka Pengaturan...' : 'Izinkan Akses DND',
-                      style: const TextStyle(
-                        fontSize: 16,
+                    const SizedBox(height: 22),
+                    const Text(
+                      'Izin Diperlukan',
+                      style: TextStyle(
+                        fontSize: 23,
                         fontWeight: FontWeight.w700,
+                        color: ExamTheme.darkerText,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Aplikasi membutuhkan izin Do Not Disturb (Jangan Ganggu) untuk memblokir panggilan masuk dan notifikasi selama ujian berlangsung.',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: ExamTheme.lightText,
+                        height: 1.55,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: ExamTheme.softCard,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: ExamTheme.divider),
+                      ),
+                      child: Column(
+                        children: [
+                          _step('1', 'Ketuk tombol Izinkan Akses DND di bawah'),
+                          const SizedBox(height: 10),
+                          _step('2', 'Cari "Dosman Exam" di halaman yang terbuka'),
+                          const SizedBox(height: 10),
+                          _step('3', 'Aktifkan izin, lalu kembali ke aplikasi'),
+                        ],
                       ),
                     ),
-                  ),
-                ),
-                // Tombol bypass — muncul setelah user pernah coba buka Settings.
-                // Diperlukan untuk HP yang API-nya tidak melaporkan izin dengan benar
-                // (mis. Vivo FuntouchOS) sehingga _checkAndProceed() tidak pernah lanjut.
-                if (_attempted) ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: TextButton(
-                      onPressed: _forceproceed,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white54,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: const BorderSide(color: Colors.white24),
+                    const SizedBox(height: 22),
+                    Container(
+                      width: double.infinity,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(15),
+                        boxShadow: ExamTheme.primaryButtonShadow,
+                      ),
+                      child: ElevatedButton.icon(
+                        onPressed: _opening ? null : _requestPermission,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ExamTheme.primaryDeep,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: ExamTheme.primarySoft,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                        icon: _opening
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.settings_rounded, size: 20),
+                        label: Text(
+                          _opening ? 'Membuka Pengaturan...' : 'Izinkan Akses DND',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                      child: const Text(
-                        'Sudah Diizinkan, Lanjutkan',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                      ),
                     ),
-                  ),
-                ],
-              ],
+                    if (_attempted) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: OutlinedButton(
+                          onPressed: _forceproceed,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: ExamTheme.primaryDeep,
+                            side: const BorderSide(color: ExamTheme.divider, width: 1.5),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: const Text(
+                            'Sudah Diizinkan, Lanjutkan',
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -227,28 +236,29 @@ class _DndPermissionScreenState extends State<DndPermissionScreen>
         Container(
           width: 22,
           height: 22,
-          decoration: BoxDecoration(
-            color: const Color(0xFF2563EB),
-            borderRadius: BorderRadius.circular(11),
+          decoration: const BoxDecoration(
+            color: ExamTheme.primarySoft,
+            shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
           child: Text(
             num,
             style: const TextStyle(
-              color: Colors.white,
+              color: ExamTheme.primaryDeep,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 11),
         Expanded(
           child: Text(
             text,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.75),
+            style: const TextStyle(
+              color: ExamTheme.darkText,
               fontSize: 13,
-              height: 1.5,
+              fontWeight: FontWeight.w500,
+              height: 1.45,
             ),
           ),
         ),

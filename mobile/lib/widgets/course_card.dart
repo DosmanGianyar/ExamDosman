@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/course.dart';
+import '../theme/exam_theme.dart';
 
 class CourseCard extends StatelessWidget {
   final Course course;
@@ -17,148 +18,110 @@ class CourseCard extends StatelessWidget {
     this.inProgressCount,
   });
 
-  static const List<List<Color>> _cardGradients = [
-    [Color(0xFF1E3A8A), Color(0xFF2563EB)], // Navy -> Royal Blue
-    [Color(0xFF0F172A), Color(0xFF334155)], // Dark Slate
-    [Color(0xFF1D4ED8), Color(0xFF0284C7)], // Blue -> Cyan
-    [Color(0xFF5B21B6), Color(0xFF7C3AED)], // Deep Violet
-    [Color(0xFF065F46), Color(0xFF059669)], // Emerald
-    [Color(0xFFB45309), Color(0xFFD97706)], // Amber Gold
-  ];
-
-  List<Color> get _gradient =>
-      _cardGradients[colorIndex % _cardGradients.length];
-
   @override
   Widget build(BuildContext context) {
-    final accent = _gradient.last;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              // Ikon Gradien Mewah
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: _gradient,
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+    final tint = ExamTheme.illustrationTint(colorIndex);
+    final artPath = ExamTheme.courseIllustration(colorIndex);
+
+    return Container(
+      decoration: ExamTheme.cardDecoration(radius: 18),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                // Thumbnail Ilustrasi Design Course
+                Container(
+                  width: 72,
+                  height: 72,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: tint,
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.28),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+                  child: Image.asset(
+                    artPath,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.menu_book_rounded,
+                      color: ExamTheme.primaryDeep,
+                      size: 30,
                     ),
-                  ],
+                  ),
                 ),
-                child: const Icon(
-                  Icons.menu_book_rounded,
-                  color: Colors.white,
-                  size: 26,
-                ),
-              ),
-              const SizedBox(width: 14),
+                const SizedBox(width: 14),
 
-              // Detail Mata Pelajaran / Course
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      course.fullname,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
-                        height: 1.3,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 5,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            course.categoryname.isNotEmpty
-                                ? course.categoryname
-                                : course.shortname,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: accent,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                // Detail Mata Pelajaran
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        course.fullname,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: ExamTheme.darkerText,
+                          height: 1.3,
                         ),
-                        if (finishedAttempts != null) _buildAttemptBadge(),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-
-              // Tombol Masuk Elegan
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Buka',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      color: Color(0xFFFBBF24),
-                      size: 12,
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ExamTheme.chipBg,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              course.categoryname.isNotEmpty
+                                  ? course.categoryname
+                                  : course.shortname,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: ExamTheme.lightText,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (finishedAttempts != null) _buildAttemptBadge(),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+
+                // Aksi masuk halus bergaya Design Course
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: const BoxDecoration(
+                    color: ExamTheme.primarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: ExamTheme.primaryDeep,
+                    size: 18,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -175,27 +138,27 @@ class CourseCard extends StatelessWidget {
     final String text;
 
     if (fin > 0) {
-      bg = const Color(0xFFDCFCE7);
-      fg = const Color(0xFF15803D);
+      bg = ExamTheme.successSoft;
+      fg = ExamTheme.success;
       icon = Icons.check_circle_rounded;
       text = 'Nilai Terkirim • ${fin}x Dikerjakan';
     } else if (inp > 0) {
-      bg = const Color(0xFFFEF3C7);
-      fg = const Color(0xFFB45309);
+      bg = ExamTheme.warningSoft;
+      fg = ExamTheme.warning;
       icon = Icons.pending_rounded;
       text = 'Belum Dikirim';
     } else {
-      bg = const Color(0xFFF1F5F9);
-      fg = const Color(0xFF475569);
+      bg = ExamTheme.chipBg;
+      fg = ExamTheme.lightText;
       icon = Icons.radio_button_unchecked_rounded;
       text = '0x Dikerjakan';
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -209,7 +172,7 @@ class CourseCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: fg,
               ),
             ),

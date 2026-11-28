@@ -19,6 +19,7 @@ import '../services/auth_service.dart';
 import '../services/exam_service.dart';
 import '../services/kiosk_controller.dart';
 import '../services/offline_quiz_service.dart';
+import '../theme/exam_theme.dart';
 import '../widgets/exit_password_dialog.dart';
 import '../widgets/proctor_rescue_dialog.dart';
 import 'blocked_screen.dart';
@@ -1483,22 +1484,33 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: ExamTheme.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFF38BDF8), width: 1.3),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFFBAE6FD), width: 1.3),
         ),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.wifi_rounded, color: Color(0xFF38BDF8), size: 22),
-            SizedBox(width: 8),
-            Expanded(
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: ExamTheme.primarySoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.wifi_rounded,
+                color: ExamTheme.primaryDeep,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
               child: Text(
                 'Cara Ganti Wi-Fi Tanpa Logout',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: ExamTheme.darkerText,
                   fontSize: 15.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -1514,12 +1526,12 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
               : 'Jawaban Anda sudah terkunci aman dan mode pengawasan ujian sudah dinonaktifkan.\n\n'
                   'Silakan tarik panel cepat (Quick Settings) dari atas layar atau buka Pengaturan Wi-Fi untuk mengganti jaringan, lalu kembali ke ExamDosman.\n\n'
                   'Anda TIDAK perlu logout dan TIDAK akan terkena suspend; jawaban akan langsung dikirim otomatis.',
-          style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13, height: 1.5),
+          style: const TextStyle(color: ExamTheme.darkText, fontSize: 13, height: 1.5),
         ),
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7)),
+            style: ElevatedButton.styleFrom(backgroundColor: ExamTheme.primaryDeep),
             child: const Text('Mengerti', style: TextStyle(color: Colors.white)),
           ),
         ],
@@ -1535,19 +1547,34 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF450A0A),
+          backgroundColor: ExamTheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
+            borderRadius: BorderRadius.circular(22),
+            side: const BorderSide(color: Color(0xFFFCA5A5), width: 1.4),
           ),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: Color(0xFFFCA5A5), size: 26),
-              SizedBox(width: 10),
-              Expanded(
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: ExamTheme.dangerSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: ExamTheme.danger,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
                 child: Text(
                   'JAWABAN BELUM DIKIRIM!',
-                  style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    color: ExamTheme.danger,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -1555,7 +1582,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
           content: Text(
             'PERHATIAN: Jawaban ujian Anda ($answered/${pkg.questions.length} soal) BELUM dikirim ke server Moodle!\n\n'
             'Jika belum selesai, kembali ke ujian dan tekan tombol "Selesai" untuk mengirim nilai.',
-            style: const TextStyle(color: Color(0xFFFEE2E2), fontSize: 13, height: 1.5),
+            style: const TextStyle(color: ExamTheme.darkText, fontSize: 13, height: 1.5),
           ),
           actions: [
             ElevatedButton(
@@ -1565,7 +1592,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Tetap Keluar', style: TextStyle(color: Color(0xFFFCA5A5))),
+              child: const Text('Tetap Keluar', style: TextStyle(color: ExamTheme.danger)),
             ),
           ],
         ),
@@ -1610,19 +1637,34 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: ExamTheme.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFF59E0B), width: 1.3),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFFFCD34D), width: 1.3),
         ),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.lock_open_rounded, color: Color(0xFFFBBF24), size: 24),
-            SizedBox(width: 8),
-            Expanded(
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: ExamTheme.warningSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.lock_open_rounded,
+                color: ExamTheme.warning,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
               child: Text(
                 'Keluar dengan Password Pengawas?',
-                style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  color: ExamTheme.darkerText,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -1632,16 +1674,16 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
               ? 'Jawaban Anda ($answered / $total soal) TETAP tersimpan aman dan terkunci di HP ini (tidak dihapus).\n\n'
                   'Setelah keluar atau login kembali nanti, Anda tetap dapat mengirimkannya langsung saat sinyal stabil atau memakai Kode Kirim Darurat Proktor.'
               : 'Apakah Anda yakin ingin keluar dari layar pengiriman jawaban menggunakan Password Keluar?',
-          style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13, height: 1.5),
+          style: const TextStyle(color: ExamTheme.darkText, fontSize: 13, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal', style: TextStyle(color: Colors.white70)),
+            child: const Text('Batal', style: TextStyle(color: ExamTheme.lightText)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: ElevatedButton.styleFrom(backgroundColor: ExamTheme.danger),
             child: const Text('Masukkan Password Keluar'),
           ),
         ],
@@ -1730,14 +1772,14 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: ExamTheme.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1748,7 +1790,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 14),
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: ExamTheme.divider,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1758,24 +1800,39 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                   const Expanded(
                     child: Text(
                       'Navigasi Nomor Soal',
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        color: ExamTheme.darkerText,
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  Text(
-                    '$answeredCnt/${pkg.questions.length} Terjawab',
-                    style: const TextStyle(color: Color(0xFF86EFAC), fontSize: 12, fontWeight: FontWeight.w700),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: ExamTheme.successSoft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '$answeredCnt/${pkg.questions.length} Terjawab',
+                      style: const TextStyle(
+                        color: ExamTheme.success,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 12,
                 runSpacing: 6,
                 children: [
-                  _legendItem(const Color(0xFF2563EB), 'Aktif'),
+                  _legendItem(ExamTheme.primaryDeep, 'Aktif'),
                   _legendItem(const Color(0xFF16A34A), 'Terjawab ($answeredCnt)'),
                   _legendItem(const Color(0xFFD97706), 'Ragu ($flaggedCnt)'),
-                  _legendItem(const Color(0xFF334155), 'Kosong ($emptyCnt)'),
+                  _legendItem(ExamTheme.chipBg, 'Kosong ($emptyCnt)', bordered: true),
                 ],
               ),
               const SizedBox(height: 14),
@@ -1787,8 +1844,8 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                   shrinkWrap: true,
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 8,
-                    mainAxisSpacing: 6,
-                    crossAxisSpacing: 6,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
                     childAspectRatio: 1.05,
                   ),
                   itemCount: pkg.questions.length,
@@ -1796,14 +1853,19 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                     final q = pkg.questions[i];
                     final isCur = i == _currentIndex;
                     final Color bg;
+                    final Color fg;
                     if (isCur) {
-                      bg = const Color(0xFF2563EB);
+                      bg = ExamTheme.primaryDeep;
+                      fg = Colors.white;
                     } else if (q.isFlagged) {
-                      bg = const Color(0xFFD97706);
+                      bg = const Color(0xFFFEF3C7);
+                      fg = ExamTheme.warning;
                     } else if (q.selectedValue != null) {
-                      bg = const Color(0xFF16A34A);
+                      bg = ExamTheme.successSoft;
+                      fg = ExamTheme.success;
                     } else {
-                      bg = const Color(0xFF334155);
+                      bg = ExamTheme.softCard;
+                      fg = ExamTheme.lightText;
                     }
                     return GestureDetector(
                       onTap: () {
@@ -1813,16 +1875,25 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                       child: Container(
                         decoration: BoxDecoration(
                           color: bg,
-                          borderRadius: BorderRadius.circular(8),
-                          border: isCur ? Border.all(color: Colors.white, width: 1.8) : null,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isCur
+                                ? ExamTheme.primaryDeep
+                                : (q.isFlagged
+                                    ? const Color(0xFFF59E0B)
+                                    : (q.selectedValue != null
+                                        ? const Color(0xFF86EFAC)
+                                        : ExamTheme.divider)),
+                            width: isCur ? 1.8 : 1.1,
+                          ),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           '${q.number}',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: fg,
                             fontWeight: FontWeight.w700,
-                            fontSize: 12,
+                            fontSize: 12.5,
                           ),
                         ),
                       ),
@@ -1837,17 +1908,28 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     );
   }
 
-  Widget _legendItem(Color color, String label) {
+  Widget _legendItem(Color color, String label, {bool bordered = false}) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+          width: 11,
+          height: 11,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3.5),
+            border: bordered ? Border.all(color: const Color(0xFFCBD5E1)) : null,
+          ),
         ),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 11)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: ExamTheme.lightText,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ],
     );
   }
@@ -1859,7 +1941,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: ExamTheme.canvas,
         body: SafeArea(
           child: _isDownloading
               ? _buildDownloadingView()
@@ -1875,34 +1957,62 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
 
   Widget _buildDownloadingView() {
     return Container(
-      color: const Color(0xFF0F172A),
-      padding: const EdgeInsets.all(32),
+      color: ExamTheme.canvas,
+      padding: const EdgeInsets.all(24),
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.assignment_rounded, color: Color(0xFF60A5FA), size: 54),
-            const SizedBox(height: 18),
-            Text(
-              widget.quiz.name,
-              style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 18),
-            LinearProgressIndicator(
-              value: _downloadProgress,
-              backgroundColor: Colors.white12,
-              color: const Color(0xFF3B82F6),
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _downloadStatus,
-              style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
-              textAlign: TextAlign.center,
-            ),
-          ],
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(maxWidth: 400),
+          padding: const EdgeInsets.all(26),
+          decoration: ExamTheme.cardDecoration(radius: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  color: ExamTheme.primarySoft,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.cloud_download_rounded,
+                  color: ExamTheme.primaryDeep,
+                  size: 34,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                widget.quiz.name,
+                style: const TextStyle(
+                  color: ExamTheme.darkerText,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: _downloadProgress,
+                  backgroundColor: ExamTheme.chipBg,
+                  color: ExamTheme.primaryDeep,
+                  minHeight: 8,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _downloadStatus,
+                style: const TextStyle(
+                  color: ExamTheme.lightText,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1910,39 +2020,69 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
 
   Widget _buildDownloadErrorView() {
     return Container(
-      color: const Color(0xFF0F172A),
-      padding: const EdgeInsets.all(28),
+      color: ExamTheme.canvas,
+      padding: const EdgeInsets.all(24),
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline_rounded, color: Color(0xFFEF4444), size: 52),
-            const SizedBox(height: 16),
-            const Text(
-              'Gagal Menyiapkan Soal Ujian',
-              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              _downloadError ?? 'Periksa koneksi Wi-Fi Anda.',
-              style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13, height: 1.5),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 22),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () => _startDownload(),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Coba Lagi'),
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(maxWidth: 400),
+          padding: const EdgeInsets.all(26),
+          decoration: ExamTheme.cardDecoration(radius: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: const BoxDecoration(
+                  color: ExamTheme.dangerSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.error_outline_rounded,
+                  color: ExamTheme.danger,
+                  size: 34,
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Kembali', style: TextStyle(color: Colors.white70)),
-            ),
-          ],
+              const SizedBox(height: 16),
+              const Text(
+                'Gagal Menyiapkan Soal Ujian',
+                style: TextStyle(
+                  color: ExamTheme.darkerText,
+                  fontSize: 17.5,
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _downloadError ?? 'Periksa koneksi Wi-Fi Anda.',
+                style: const TextStyle(
+                  color: ExamTheme.lightText,
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => _startDownload(),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Coba Lagi'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text(
+                  'Kembali',
+                  style: TextStyle(color: ExamTheme.lightText),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1956,196 +2096,264 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     final isLocked = pkg?.isLocked == true;
 
     return Container(
-      color: const Color(0xFF0F172A),
+      color: ExamTheme.canvas,
       child: LayoutBuilder(
         builder: (_, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.all(20),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: (constraints.maxHeight - 56).clamp(0.0, double.infinity),
+              minHeight: (constraints.maxHeight - 40).clamp(0.0, double.infinity),
             ),
             child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isAuthBlocked ? Icons.lock_clock_rounded : Icons.wifi_find_rounded,
-                    color: isAuthBlocked ? const Color(0xFFF87171) : const Color(0xFFFBBF24),
-                    size: 56,
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    isAuthBlocked
-                        ? 'Sesi Ditangguhkan — Menunggu Pengawas'
-                        : 'Menunggu Sinyal untuk Mengirim Jawaban',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  if (pkg != null) ...[
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(maxWidth: 420),
+                padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                decoration: ExamTheme.cardDecoration(radius: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      width: 72,
+                      height: 72,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1E293B),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white12),
+                        color: isAuthBlocked
+                            ? ExamTheme.dangerSoft
+                            : ExamTheme.warningSoft,
+                        shape: BoxShape.circle,
                       ),
-                      child: Text(
-                        isLocked
-                            ? 'Jawaban terkunci: $answeredCount / $totalCount soal'
-                            : 'Jawaban tersimpan: $answeredCount / $totalCount soal',
-                        style: const TextStyle(
-                          color: Color(0xFF86EFAC),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Icon(
+                        isAuthBlocked
+                            ? Icons.lock_clock_rounded
+                            : Icons.wifi_find_rounded,
+                        color: isAuthBlocked
+                            ? ExamTheme.danger
+                            : ExamTheme.warning,
+                        size: 36,
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      isAuthBlocked
+                          ? 'Sesi Ditangguhkan — Menunggu Pengawas'
+                          : 'Menunggu Sinyal untuk Mengirim Jawaban',
+                      style: const TextStyle(
+                        color: ExamTheme.darkerText,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
-                  ],
-                  Text(
-                    isAuthBlocked
-                        ? 'Seluruh jawaban Anda sudah dikunci dan tersimpan permanen di HP ini selama aplikasi tidak di-uninstall. '
-                            'Setelah pengawas mengaktifkan kembali akun Anda, tekan tombol di bawah untuk mengirim jawaban.'
-                        : 'Seluruh jawaban Anda sudah dikunci (tidak dapat diubah) dan tersimpan permanen di HP ini selama aplikasi tidak di-uninstall. '
-                            'Aplikasi otomatis mencoba mengirim ulang begitu sinyal Wi-Fi terhubung.',
-                    style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13, height: 1.55),
-                    textAlign: TextAlign.center,
-                  ),
-                  if (_submitError.isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    if (pkg != null) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ExamTheme.successSoft,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          isLocked
+                              ? 'Jawaban terkunci: $answeredCount / $totalCount soal'
+                              : 'Jawaban tersimpan: $answeredCount / $totalCount soal',
+                          style: const TextStyle(
+                            color: ExamTheme.success,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     Text(
-                      _submitError,
-                      style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                      isAuthBlocked
+                          ? 'Seluruh jawaban Anda sudah dikunci dan tersimpan permanen di HP ini selama aplikasi tidak di-uninstall. '
+                              'Setelah pengawas mengaktifkan kembali akun Anda, tekan tombol di bawah untuk mengirim jawaban.'
+                          : 'Seluruh jawaban Anda sudah dikunci (tidak dapat diubah) dan tersimpan permanen di HP ini selama aplikasi tidak di-uninstall. '
+                              'Aplikasi otomatis mencoba mengirim ulang begitu sinyal Wi-Fi terhubung.',
+                      style: const TextStyle(
+                        color: ExamTheme.darkText,
+                        fontSize: 13,
+                        height: 1.55,
+                      ),
                       textAlign: TextAlign.center,
-                      maxLines: 3,
                     ),
-                  ],
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: _isSubmitting
-                          ? null
-                          : () {
-                              _submitRetryAttempt = 0;
-                              _submitQuiz(timeUp: _autoSubmittedOnTimeout);
-                            },
-                      icon: const Icon(Icons.send_rounded),
-                      label: Text(_isSubmitting ? 'Mengirim...' : 'Kirim Ulang Sekarang'),
-                    ),
-                  ),
-                  if (isLocked) ...[
-                    const SizedBox(height: 10),
+                    if (_submitError.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        _submitError,
+                        style: const TextStyle(
+                          color: ExamTheme.mutedText,
+                          fontSize: 11.5,
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                      ),
+                    ],
+                    const SizedBox(height: 22),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: _isSubmitting ? null : _handleSwitchWifiFromSubmitWait,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0284C7),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 11),
-                        ),
-                        icon: const Icon(Icons.wifi_rounded, size: 18),
-                        label: const Text(
-                          'Ganti Wi-Fi (Tanpa Keluar Aplikasi)',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                        onPressed: _isSubmitting
+                            ? null
+                            : () {
+                                _submitRetryAttempt = 0;
+                                _submitQuiz(timeUp: _autoSubmittedOnTimeout);
+                              },
+                        icon: const Icon(Icons.send_rounded, size: 18),
+                        label: Text(
+                          _isSubmitting ? 'Mengirim...' : 'Kirim Ulang Sekarang',
                         ),
                       ),
                     ),
-                  ],
-                  if (answeredCount > 0 && pkg != null) ...[
-                    const SizedBox(height: 10),
+                    if (isLocked) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _isSubmitting
+                              ? null
+                              : _handleSwitchWifiFromSubmitWait,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ExamTheme.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          icon: const Icon(Icons.wifi_rounded, size: 18),
+                          label: const Text(
+                            'Ganti Wi-Fi (Tanpa Keluar Aplikasi)',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (answeredCount > 0 && pkg != null) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _isSubmitting
+                              ? null
+                              : () async {
+                                  final rescued = await ProctorRescueDialog.show(
+                                    context,
+                                    pkg: pkg,
+                                  );
+                                  if (rescued && mounted) {
+                                    _submitRetryTimer?.cancel();
+                                    _countdownTimer?.cancel();
+                                    Navigator.of(context).popUntil(
+                                      (route) =>
+                                          route.isFirst ||
+                                          route.settings.name == '/courses',
+                                    );
+                                  }
+                                },
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: ExamTheme.warningSoft,
+                            foregroundColor: ExamTheme.warning,
+                            side: const BorderSide(color: Color(0xFFFCD34D)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          icon: const Icon(
+                            Icons.shield_rounded,
+                            color: ExamTheme.warning,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Kirim Darurat (Kode Proktor)',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (isLocked) ...[
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: _isSubmitting
+                            ? null
+                            : () async {
+                                final confirmLater = await showDialog<bool>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    backgroundColor: ExamTheme.surface,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    title: const Text(
+                                      'Simpan & Kirim Nanti?',
+                                      style: TextStyle(
+                                        color: ExamTheme.darkerText,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    content: const Text(
+                                      'Jawaban Anda sudah dikunci dan tersimpan permanen di HP ini. Anda dapat langsung mengirimkannya kembali saat sudah terhubung ke Wi-Fi sekolah.',
+                                      style: TextStyle(
+                                        color: ExamTheme.darkText,
+                                        fontSize: 13,
+                                        height: 1.45,
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(ctx, false),
+                                        child: const Text(
+                                          'Batal',
+                                          style: TextStyle(color: ExamTheme.lightText),
+                                        ),
+                                      ),
+                                      ElevatedButton(
+                                        onPressed: () => Navigator.pop(ctx, true),
+                                        child: const Text('Simpan & Kembali'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirmLater == true && mounted) {
+                                  _submitRetryTimer?.cancel();
+                                  Navigator.of(context).popUntil(
+                                    (route) =>
+                                        route.isFirst ||
+                                        route.settings.name == '/courses',
+                                  );
+                                }
+                              },
+                        child: const Text(
+                          'Simpan & Kirim Nanti',
+                          style: TextStyle(
+                            color: ExamTheme.primaryDeep,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: _isSubmitting
                             ? null
-                            : () async {
-                                final rescued = await ProctorRescueDialog.show(context, pkg: pkg);
-                                if (rescued && mounted) {
-                                  _submitRetryTimer?.cancel();
-                                  _countdownTimer?.cancel();
-                                  Navigator.of(context).popUntil(
-                                    (route) => route.isFirst || route.settings.name == '/courses',
-                                  );
-                                }
-                              },
+                            : _handleExitFromSubmitWait,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFFBBF24),
-                          side: const BorderSide(color: Color(0xFFF59E0B)),
-                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          backgroundColor: ExamTheme.dangerSoft,
+                          foregroundColor: ExamTheme.danger,
+                          side: const BorderSide(color: Color(0xFFFCA5A5)),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                        icon: const Icon(Icons.shield_rounded, color: Color(0xFFFBBF24), size: 18),
+                        icon: const Icon(Icons.lock_open_rounded, size: 18),
                         label: const Text(
-                          'Kirim Darurat (Kode Proktor)',
-                          style: TextStyle(color: Color(0xFFFBBF24), fontWeight: FontWeight.w700),
+                          'Keluar Aplikasi (Password Keluar)',
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
                   ],
-                  if (isLocked) ...[
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _isSubmitting
-                          ? null
-                          : () async {
-                              final confirmLater = await showDialog<bool>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  backgroundColor: const Color(0xFF1E293B),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                  title: const Text(
-                                    'Simpan & Kirim Nanti?',
-                                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
-                                  ),
-                                  content: const Text(
-                                    'Jawaban Anda sudah dikunci dan tersimpan permanen di HP ini. Anda dapat langsung mengirimkannya kembali saat sudah terhubung ke Wi-Fi sekolah.',
-                                    style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13, height: 1.45),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx, false),
-                                      child: const Text('Batal', style: TextStyle(color: Colors.white60)),
-                                    ),
-                                    ElevatedButton(
-                                      onPressed: () => Navigator.pop(ctx, true),
-                                      child: const Text('Simpan & Kembali'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                              if (confirmLater == true && mounted) {
-                                _submitRetryTimer?.cancel();
-                                Navigator.of(context).popUntil(
-                                  (route) => route.isFirst || route.settings.name == '/courses',
-                                );
-                              }
-                            },
-                      child: const Text(
-                        'Simpan & Kirim Nanti',
-                        style: TextStyle(color: Color(0xFF93C5FD), fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _isSubmitting ? null : _handleExitFromSubmitWait,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFFCA5A5),
-                        side: const BorderSide(color: Color(0xFFEF4444)),
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                      ),
-                      icon: const Icon(Icons.lock_open_rounded, size: 18),
-                      label: const Text(
-                        'Keluar Aplikasi (Password Keluar)',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -2158,21 +2366,22 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     final pkg = _package!;
     final q = pkg.questions[_currentIndex];
     final isLast = _currentIndex == pkg.questions.length - 1;
-    final answeredCount = pkg.questions.where((item) => item.selectedValue != null).length;
-    final progressVal = pkg.questions.isEmpty ? 0.0 : answeredCount / pkg.questions.length;
+    final answeredCount =
+        pkg.questions.where((item) => item.selectedValue != null).length;
+    final progressVal =
+        pkg.questions.isEmpty ? 0.0 : answeredCount / pkg.questions.length;
 
     return Column(
       children: [
-        // ── Header Bar ─────────────────────────────────────────────────────
+        // ── Header Bar Terang & Rapi ──────────────────────────────────────
         Container(
           decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFF0F172A), Color(0xFF1E3A5F)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+            color: ExamTheme.surface,
+            border: Border(
+              bottom: BorderSide(color: ExamTheme.divider, width: 1),
             ),
           ),
-          padding: const EdgeInsets.fromLTRB(12, 10, 10, 0),
+          padding: const EdgeInsets.fromLTRB(14, 10, 12, 0),
           child: Column(
             children: [
               Row(
@@ -2183,95 +2392,108 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                       children: [
                         Text(
                           pkg.quizName,
-                          style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                            color: ExamTheme.darkerText,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 2),
                         Text(
                           'Soal ${q.number} dari ${pkg.questions.length} • $answeredCount terjawab',
-                          style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 11, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            color: ExamTheme.primaryDeep,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
                   ),
                   if (_remainingSec > 0)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: _remainingSec < 300
-                            ? const Color(0xFFDC2626).withValues(alpha: 0.25)
-                            : Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: _remainingSec < 300 ? const Color(0xFFEF4444) : Colors.white24,
-                        ),
+                            ? ExamTheme.dangerSoft
+                            : ExamTheme.primarySoft,
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         _formatTimer(_remainingSec),
                         style: TextStyle(
-                          color: _remainingSec < 300 ? const Color(0xFFFCA5A5) : Colors.white,
+                          color: _remainingSec < 300
+                              ? ExamTheme.danger
+                              : ExamTheme.primaryDeep,
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
                   const SizedBox(width: 8),
-                  ElevatedButton.icon(
+                  TextButton.icon(
                     onPressed: _handleExit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFDC2626),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    style: TextButton.styleFrom(
+                      backgroundColor: ExamTheme.dangerSoft,
+                      foregroundColor: ExamTheme.danger,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 7,
+                      ),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(9),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      elevation: 0,
                     ),
-                    icon: const Icon(Icons.exit_to_app_rounded, size: 17),
+                    icon: const Icon(Icons.exit_to_app_rounded, size: 16),
                     label: const Text(
                       'Keluar',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _studentName.isNotEmpty
-                            ? (_studentClass.isNotEmpty
-                                ? '$_studentName  •  Kelas $_studentClass'
-                                : _studentName)
-                            : 'Mode Ujian Aktif',
-                        style: const TextStyle(
-                          color: Color(0xFFE2E8F0),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        softWrap: true,
-                      ),
-                    ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: ExamTheme.softCard,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  _studentName.isNotEmpty
+                      ? (_studentClass.isNotEmpty
+                          ? '$_studentName  •  Kelas $_studentClass'
+                          : _studentName)
+                      : 'Mode Ujian Aktif',
+                  style: const TextStyle(
+                    color: ExamTheme.lightText,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
+                  softWrap: true,
+                ),
               ),
-              const SizedBox(height: 6),
-              LinearProgressIndicator(
-                value: progressVal,
-                minHeight: 3,
-                backgroundColor: Colors.white12,
-                color: const Color(0xFF22C55E),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(
+                  value: progressVal,
+                  minHeight: 3.5,
+                  backgroundColor: ExamTheme.chipBg,
+                  color: const Color(0xFF16A34A),
+                ),
               ),
             ],
           ),
@@ -2318,12 +2540,12 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+            color: ExamTheme.surface,
+            border: const Border(top: BorderSide(color: ExamTheme.divider)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.06),
-                blurRadius: 10,
+                color: ExamTheme.navy.withValues(alpha: 0.05),
+                blurRadius: 12,
                 offset: const Offset(0, -3),
               ),
             ],
@@ -2333,18 +2555,33 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
               Expanded(
                 flex: 3,
                 child: OutlinedButton.icon(
-                  onPressed: _currentIndex > 0 ? () => _goToQuestion(_currentIndex - 1) : null,
+                  onPressed: _currentIndex > 0
+                      ? () => _goToQuestion(_currentIndex - 1)
+                      : null,
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 11,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     side: BorderSide(
-                      color: _currentIndex > 0 ? const Color(0xFF94A3B8) : const Color(0xFFE2E8F0),
+                      color: _currentIndex > 0
+                          ? const Color(0xFFCBD5E1)
+                          : ExamTheme.divider,
                     ),
                   ),
                   icon: const Icon(Icons.chevron_left_rounded, size: 17),
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('Sebelum', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    child: Text(
+                      'Sebelum',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -2354,16 +2591,27 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                 child: OutlinedButton.icon(
                   onPressed: _showQuestionGridSheet,
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    backgroundColor: const Color(0xFFFFFBEB),
-                    foregroundColor: const Color(0xFFB45309),
-                    side: const BorderSide(color: Color(0xFFF59E0B)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 11,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    backgroundColor: ExamTheme.primarySoft,
+                    foregroundColor: ExamTheme.primaryDeep,
+                    side: BorderSide.none,
                   ),
                   icon: const Icon(Icons.grid_view_rounded, size: 15),
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('No. Soal', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    child: Text(
+                      'No. Soal',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -2373,18 +2621,37 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                 child: OutlinedButton.icon(
                   onPressed: _toggleFlag,
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    backgroundColor: q.isFlagged ? const Color(0xFFFEF3C7) : null,
-                    foregroundColor: q.isFlagged ? const Color(0xFFB45309) : const Color(0xFF475569),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 11,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    backgroundColor: q.isFlagged
+                        ? ExamTheme.warningSoft
+                        : ExamTheme.softCard,
+                    foregroundColor:
+                        q.isFlagged ? ExamTheme.warning : ExamTheme.lightText,
                     side: BorderSide(
-                      color: q.isFlagged ? const Color(0xFFF59E0B) : const Color(0xFFCBD5E1),
+                      color: q.isFlagged
+                          ? const Color(0xFFFCD34D)
+                          : ExamTheme.divider,
                     ),
                   ),
-                  icon: Icon(q.isFlagged ? Icons.flag_rounded : Icons.flag_outlined, size: 15),
+                  icon: Icon(
+                    q.isFlagged ? Icons.flag_rounded : Icons.flag_outlined,
+                    size: 15,
+                  ),
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('Ragu', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    child: Text(
+                      'Ragu',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -2395,15 +2662,26 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                     ? ElevatedButton.icon(
                         onPressed: () => _goToQuestion(_currentIndex + 1),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1E3A8A),
+                          backgroundColor: ExamTheme.primaryDeep,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 11,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                         icon: const Icon(Icons.chevron_right_rounded, size: 17),
                         label: const FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('Lanjut', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          child: Text(
+                            'Lanjut',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       )
                     : ElevatedButton.icon(
@@ -2411,15 +2689,26 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF16A34A),
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 11,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                        icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                        icon: const Icon(
+                          Icons.check_circle_outline_rounded,
+                          size: 16,
+                        ),
                         label: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
                             _isSubmitting ? 'Kirim...' : 'Selesai',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -2427,19 +2716,19 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
             ],
           ),
         ),
-        // ── Footer Brand Bar ──────────────────────────────────────────────
+        // ── Footer Brand Bar Halus ────────────────────────────────────────
         Container(
           width: double.infinity,
-          color: const Color(0xFF0F172A),
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+          color: ExamTheme.softCard,
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 12),
           child: const Text(
             'EXAM DOSMAN  •  SMA Negeri 1 Gianyar',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF94A3B8),
+              color: ExamTheme.mutedText,
               fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
             ),
           ),
         ),

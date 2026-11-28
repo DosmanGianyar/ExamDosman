@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../services/exam_service.dart';
 import '../services/kiosk_controller.dart';
 import '../services/offline_quiz_service.dart';
+import '../theme/exam_theme.dart';
 import '../utils/app_version.dart';
 
 
@@ -138,131 +139,121 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ExamTheme.surface,
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end:   Alignment.bottomRight,
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
             colors: [
-              Color(0xFF1E3A5F),
-              Color(0xFF2563EB),
+              Color(0xFFFFFFFF),
+              Color(0xFFF3F8FC),
             ],
           ),
         ),
         child: SafeArea(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // ── Logo & Judul ──────────────────────────────────────────────
               Expanded(
                 child: Center(
                   child: FadeTransition(
                     opacity: _fadeAnim,
                     child: ScaleTransition(
                       scale: _scaleAnim,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Logo sekolah
-                          Container(
-                            width:  140,
-                            height: 140,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.12),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 124,
+                              height: 124,
+                              decoration: ExamTheme.cardDecoration(
+                                radius: 28,
+                                shadows: [
+                                  BoxShadow(
+                                    color: ExamTheme.primary.withValues(alpha: 0.14),
+                                    blurRadius: 28,
+                                    offset: const Offset(0, 12),
+                                  ),
+                                ],
+                              ),
+                              padding: const EdgeInsets.all(14),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(18),
+                                child: Image.asset(
+                                  'assets/logo_sekolah.png',
+                                  fit: BoxFit.contain,
                                 ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.all(10),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: Image.asset(
-                                'assets/logo_sekolah.png',
-                                fit: BoxFit.contain,
                               ),
                             ),
-                          ),
-
-                          const SizedBox(height: 24),
-
-                          // Nama aplikasi
-                          const Text(
-                            'EXAM DOSMAN',
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-
-                          const SizedBox(height: 8),
-
-                          // Subtitle
-                          Text(
-                            'Sistem Ujian Anti-Kecurangan',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.white.withValues(alpha: 0.75),
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-
-                          const SizedBox(height: 6),
-
-                          // Nama sekolah
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              'SMAN 1 GIANYAR',
+                            const SizedBox(height: 26),
+                            const Text(
+                              'EXAM DOSMAN',
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white.withValues(alpha: 0.9),
-                                letterSpacing: 1,
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
+                                color: ExamTheme.darkerText,
+                                letterSpacing: -0.3,
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Sistem Ujian Anti-Kecurangan',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: ExamTheme.lightText,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: ExamTheme.primarySoft,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'SMA Negeri 1 Gianyar',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: ExamTheme.primaryDeep,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-
-              // ── Loading indicator + versi ─────────────────────────────────
               Padding(
-                padding: const EdgeInsets.only(bottom: 40),
+                padding: const EdgeInsets.only(bottom: 38),
                 child: FadeTransition(
                   opacity: _fadeAnim,
                   child: Column(
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         width: 24,
                         height: 24,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: Colors.white.withValues(alpha: 0.7),
+                          color: ExamTheme.primary,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       Text(
                         'v$kAppVersion',
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.4),
+                          color: ExamTheme.mutedText,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],

@@ -11,6 +11,7 @@ import '../services/exam_service.dart';
 import '../services/kiosk_controller.dart';
 import '../services/device_service.dart';
 import '../config/app_config.dart';
+import '../theme/exam_theme.dart';
 import '../utils/app_version.dart';
 
 import 'device_blocked_screen.dart';
@@ -244,55 +245,50 @@ class _LoginScreenState extends State<LoginScreen>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        backgroundColor: const Color(0xFF0F172A),
-        contentPadding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+        backgroundColor: ExamTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Avatar / Icon
             Container(
               width: 60,
               height: 60,
-              decoration: BoxDecoration(
-                color: const Color(0xFF2563EB).withValues(alpha: 0.18),
+              decoration: const BoxDecoration(
+                color: ExamTheme.primarySoft,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: const Color(0xFF3B82F6).withValues(alpha: 0.35),
-                  width: 2,
-                ),
               ),
               child: const Icon(
                 Icons.person_rounded,
-                color: Color(0xFF60A5FA),
-                size: 32,
+                color: ExamTheme.primaryDeep,
+                size: 30,
               ),
             ),
             const SizedBox(height: 16),
             const Text(
               'Konfirmasi Akun Peserta',
               style: TextStyle(
-                color: Colors.white,
+                color: ExamTheme.darkerText,
                 fontSize: 17,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white12),
+                color: ExamTheme.softCard,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: ExamTheme.divider),
               ),
               child: Column(
                 children: [
                   const Text(
                     'Anda akan login dengan user:',
                     style: TextStyle(
-                      color: Color(0xFF94A3B8),
+                      color: ExamTheme.lightText,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -302,20 +298,20 @@ class _LoginScreenState extends State<LoginScreen>
                   Text(
                     displayName,
                     style: const TextStyle(
-                      color: Color(0xFFFDE047),
+                      color: ExamTheme.darkerText,
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                     textAlign: TextAlign.center,
                   ),
                   if (displayName != username && username.isNotEmpty) ...[
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
                       '@$username',
                       style: const TextStyle(
-                        color: Color(0xFF64748B),
-                        fontSize: 11,
-                        fontFamily: 'monospace',
+                        color: ExamTheme.mutedText,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -327,26 +323,22 @@ class _LoginScreenState extends State<LoginScreen>
             const Text(
               'Apakah data peserta di atas sudah benar?',
               style: TextStyle(
-                color: Color(0xFFCBD5E1),
-                fontSize: 12,
+                color: ExamTheme.lightText,
+                fontSize: 12.5,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 20),
             Row(
               children: [
-                // Tombol Back (Salah)
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => Navigator.of(ctx).pop(false),
                     icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                    label: const Text(
-                      'Back',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                    ),
+                    label: const Text('Back'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF94A3B8),
-                      side: const BorderSide(color: Color(0xFF334155), width: 1.5),
+                      foregroundColor: ExamTheme.lightText,
+                      side: const BorderSide(color: ExamTheme.divider, width: 1.5),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -355,17 +347,16 @@ class _LoginScreenState extends State<LoginScreen>
                   ),
                 ),
                 const SizedBox(width: 12),
-                // Tombol Next (Benar)
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () => Navigator.of(ctx).pop(true),
                     icon: const Text(
                       'Next',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                     ),
                     label: const Icon(Icons.arrow_forward_rounded, size: 16),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: ExamTheme.primaryDeep,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       elevation: 0,
@@ -385,7 +376,10 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _showError(String msg) {
     if (!mounted) return;
-    setState(() { _errorMsg = msg; _isSuspended = false; });
+    setState(() {
+      _errorMsg = msg;
+      _isSuspended = false;
+    });
   }
 
   Future<void> _checkSuspendStatus(String username) async {
@@ -395,7 +389,7 @@ class _LoginScreenState extends State<LoginScreen>
     }
     try {
       final uri = Uri.parse(
-        '${AppConfig.moodleUrl}/local/dosman_ujian/check_suspend_status.php'
+        '${AppConfig.moodleUrl}/local/dosman_ujian/check_suspend_status.php',
       ).replace(queryParameters: {'username': username});
       final resp = await http.get(uri).timeout(const Duration(seconds: 8));
       if (resp.statusCode == 200) {
@@ -412,38 +406,31 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ExamTheme.canvas,
       body: Stack(
         children: [
-          // ── Background gradient ────────────────────────────────────────
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end:   Alignment.bottomRight,
-                stops: [0.0, 0.45, 1.0],
-                colors: [
-                  Color(0xFF0A1628),
-                  Color(0xFF0F2044),
-                  Color(0xFF1A3565),
-                ],
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 290,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFFE6F5FC),
+                    ExamTheme.canvas,
+                  ],
+                ),
               ),
             ),
           ),
-
-          // ── Decorative circles ─────────────────────────────────────────
-          const Positioned(top: -80, right: -60, child: _DecorCircle(size: 260, opacity: 0.06)),
-          const Positioned(top: 100, left: -90,  child: _DecorCircle(size: 200, opacity: 0.05)),
-          const Positioned(bottom: -60, right: -40, child: _DecorCircle(size: 220, opacity: 0.07)),
-          const Positioned(bottom: 120, left: -60,  child: _DecorCircle(size: 160, opacity: 0.04)),
-
-          // ── Dot grid pattern ───────────────────────────────────────────
-          const Positioned.fill(child: _DotGrid()),
-
-          // ── Content ────────────────────────────────────────────────────
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
                 child: FadeTransition(
                   opacity: _fadeAnim,
                   child: SlideTransition(
@@ -476,138 +463,71 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildHeader() {
     return Column(
       children: [
-        // Logo dengan ring emas
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            // Ring luar
-            Container(
-              width: 92,
-              height: 92,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const SweepGradient(
-                  colors: [
-                    Color(0xFFD4A017),
-                    Color(0xFFF5C842),
-                    Color(0xFFD4A017),
-                    Color(0xFF8B6508),
-                    Color(0xFFD4A017),
-                  ],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color:      const Color(0xFFD4A017).withValues(alpha: 0.35),
-                    blurRadius: 18,
-                    spreadRadius: 1,
-                  ),
-                ],
+        Container(
+          width: 78,
+          height: 78,
+          decoration: ExamTheme.cardDecoration(
+            radius: 22,
+            shadows: [
+              BoxShadow(
+                color: ExamTheme.primary.withValues(alpha: 0.14),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
               ),
+            ],
+          ),
+          padding: const EdgeInsets.all(10),
+          child: Image.asset(
+            'assets/logo_sekolah.png',
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Icon(
+              Icons.school_rounded,
+              size: 38,
+              color: ExamTheme.primaryDeep,
             ),
-            // Background putih logo
-            Container(
-              width: 80,
-              height: 80,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white,
-              ),
-              child: ClipOval(
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Image.asset(
-                    'assets/logo_sekolah.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.school_rounded,
-                      size: 40,
-                      color: Color(0xFF1E3A5F),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-
         const SizedBox(height: 14),
-
-        // Nama sekolah
         const Text(
           'SMA NEGERI 1 GIANYAR',
           style: TextStyle(
-            color:         Colors.white,
-            fontSize:      18,
-            fontWeight:    FontWeight.w900,
-            letterSpacing: 2.0,
+            color: ExamTheme.darkerText,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
           ),
         ),
-
-        const SizedBox(height: 4),
-
-        // Garis aksen emas
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 28, height: 1.5, color: const Color(0xFFD4A017)),
-            const SizedBox(width: 8),
-            Text(
-              'Gianyar, Bali',
-              style: TextStyle(
-                color:         Colors.white.withValues(alpha: 0.65),
-                fontSize:      12,
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(width: 28, height: 1.5, color: const Color(0xFFD4A017)),
-          ],
-        ),
-
-        const SizedBox(height: 12),
-
-        // Badge Dosman Exam
+        const SizedBox(height: 6),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF1D4ED8), Color(0xFF2563EB)],
-            ),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color:      const Color(0xFF2563EB).withValues(alpha: 0.40),
-                blurRadius: 12,
-                offset:     const Offset(0, 4),
-              ),
-            ],
+            color: ExamTheme.primarySoft,
+            borderRadius: BorderRadius.circular(20),
           ),
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.lock_rounded, color: Colors.white, size: 13),
+              Icon(Icons.verified_user_rounded, color: ExamTheme.primaryDeep, size: 14),
               SizedBox(width: 6),
               Text(
                 'EXAM DOSMAN',
                 style: TextStyle(
-                  color:         Colors.white,
-                  fontSize:      12,
-                  fontWeight:    FontWeight.w700,
-                  letterSpacing: 0.8,
+                  color: ExamTheme.primaryDeep,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
                 ),
               ),
             ],
           ),
         ),
-
-        const SizedBox(height: 4),
-
-        Text(
+        const SizedBox(height: 6),
+        const Text(
           'Sistem Pengawasan Ujian Online',
           style: TextStyle(
-            color:    Colors.white.withValues(alpha: 0.50),
-            fontSize: 11,
-            letterSpacing: 0.3,
+            color: ExamTheme.lightText,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ],
@@ -619,106 +539,47 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildLoginCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
-      decoration: BoxDecoration(
-        color:        Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color:      Colors.black.withValues(alpha: 0.28),
-            blurRadius: 48,
-            offset:     const Offset(0, 20),
-          ),
-          BoxShadow(
-            color:      const Color(0xFF2563EB).withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset:     const Offset(0, 6),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+      decoration: ExamTheme.cardDecoration(radius: 24),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Judul card
-            Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color:        const Color(0xFF2563EB).withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.login_rounded,
-                    color: Color(0xFF2563EB),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Login Siswa',
-                      style: TextStyle(
-                        fontSize:   17,
-                        fontWeight: FontWeight.w800,
-                        color:      Color(0xFF0F172A),
-                      ),
-                    ),
-                    Text(
-                      'Masuk melalui barcode kartu atau akun Moodle',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color:    Color(0xFF94A3B8),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+            const Text(
+              'Masuk Peserta',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: ExamTheme.darkerText,
+                letterSpacing: -0.2,
+              ),
             ),
-
-            const SizedBox(height: 16),
-
-            // Divider halus
-            Container(height: 1, color: const Color(0xFFF1F5F9)),
-
-            const SizedBox(height: 16),
-
-            // Error alert
+            const SizedBox(height: 4),
+            const Text(
+              'Gunakan barcode kartu ujian atau akun Moodle Anda',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: ExamTheme.lightText,
+              ),
+            ),
+            const SizedBox(height: 18),
             if (_errorMsg.isNotEmpty) ...[
               _buildErrorAlert(),
               const SizedBox(height: 16),
             ],
-
-            // ── TOMBOL AKSES KAMERA / SCAN BARCODE KARTU UJIAN ──────────────
             _buildCameraScanHeroButton(),
-
             const SizedBox(height: 18),
-
-            // Divider "ATAU MASUK MANUAL"
             _buildOrDivider(),
-
             const SizedBox(height: 18),
-
-            // Username
             _buildFieldLabel('Username', Icons.person_outline_rounded),
             const SizedBox(height: 7),
             _buildUsernameField(),
-
-            const SizedBox(height: 16),
-
-            // Password
+            const SizedBox(height: 15),
             _buildFieldLabel('Password', Icons.lock_outline_rounded),
             const SizedBox(height: 7),
             _buildPasswordField(),
-
             const SizedBox(height: 22),
-
-            // Tombol Login Manual
             _buildLoginButton(),
           ],
         ),
@@ -732,34 +593,28 @@ class _LoginScreenState extends State<LoginScreen>
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF1E3A8A), Color(0xFF2563EB), Color(0xFF0284C7)],
+          colors: [ExamTheme.primaryDeep, ExamTheme.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2563EB).withValues(alpha: 0.35),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: ExamTheme.primaryButtonShadow,
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: _isLoading ? null : _scanQrCard,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
             child: Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(11),
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
                     Icons.qr_code_scanner_rounded,
@@ -767,7 +622,7 @@ class _LoginScreenState extends State<LoginScreen>
                     size: 24,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 13),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -776,9 +631,8 @@ class _LoginScreenState extends State<LoginScreen>
                         'Scan Barcode Kartu Ujian',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.2,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       SizedBox(height: 2),
@@ -786,23 +640,16 @@ class _LoginScreenState extends State<LoginScreen>
                         'Buka kamera & arahkan ke kartu ujian',
                         style: TextStyle(
                           color: Colors.white70,
-                          fontSize: 11,
+                          fontSize: 11.5,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.camera_alt_rounded,
-                    color: Colors.white,
-                    size: 16,
-                  ),
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: Colors.white,
+                  size: 16,
                 ),
               ],
             ),
@@ -812,24 +659,22 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  /// Garis pembatas elegan dengan teks ATAU MASUK MANUAL
   Widget _buildOrDivider() {
-    return Row(
+    return const Row(
       children: [
-        const Expanded(child: Divider(color: Color(0xFFE2E8F0), thickness: 1)),
+        Expanded(child: Divider(color: ExamTheme.divider, thickness: 1)),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.symmetric(horizontal: 12),
           child: Text(
-            'ATAU MASUK MANUAL',
+            'atau masuk manual',
             style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF94A3B8),
-              letterSpacing: 0.8,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: ExamTheme.mutedText,
             ),
           ),
         ),
-        const Expanded(child: Divider(color: Color(0xFFE2E8F0), thickness: 1)),
+        Expanded(child: Divider(color: ExamTheme.divider, thickness: 1)),
       ],
     );
   }
@@ -839,15 +684,14 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildFieldLabel(String text, IconData icon) {
     return Row(
       children: [
-        Icon(icon, size: 13, color: const Color(0xFF64748B)),
-        const SizedBox(width: 5),
+        Icon(icon, size: 14, color: ExamTheme.lightText),
+        const SizedBox(width: 6),
         Text(
           text,
           style: const TextStyle(
-            fontSize:   12,
-            fontWeight: FontWeight.w700,
-            color:      Color(0xFF374151),
-            letterSpacing: 0.3,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: ExamTheme.darkText,
           ),
         ),
       ],
@@ -857,24 +701,25 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildErrorAlert() {
     if (_isSuspended) return _buildSuspendedBanner();
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color:        const Color(0xFFFEF2F2),
-        border:       Border.all(color: const Color(0xFFFECACA)),
-        borderRadius: BorderRadius.circular(10),
+        color: ExamTheme.dangerSoft,
+        border: Border.all(color: const Color(0xFFFECACA)),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 16),
-          const SizedBox(width: 8),
+          const Icon(Icons.error_outline_rounded, color: ExamTheme.danger, size: 18),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(
               _errorMsg,
               style: const TextStyle(
-                fontSize: 12,
-                color:    Color(0xFFDC2626),
-                height:   1.5,
+                fontSize: 12.5,
+                color: ExamTheme.danger,
+                height: 1.45,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -886,68 +731,63 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildSuspendedBanner() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF7F1D1D), Color(0xFFB91C1C)],
-          begin: Alignment.topLeft,
-          end:   Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color:   const Color(0xFFB91C1C).withValues(alpha: 0.40),
-            blurRadius:  12,
-            offset:  const Offset(0, 4),
-          ),
-        ],
+        color: ExamTheme.dangerSoft,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFCA5A5), width: 1.2),
       ),
       child: Column(
         children: [
-          const Icon(Icons.block_rounded, color: Colors.white, size: 38),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: ExamTheme.danger.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.block_rounded, color: ExamTheme.danger, size: 24),
+          ),
           const SizedBox(height: 10),
           const Text(
             'AKUN ANDA DI-SUSPEND',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color:       Colors.white,
-              fontSize:    16,
-              fontWeight:  FontWeight.w900,
-              letterSpacing: 1.2,
+              color: Color(0xFF991B1B),
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           const Text(
-            'Akun Anda sedang dinonaktifkan oleh sistem pengawas ujian.\nAnda tidak dapat login sementara akun masih di-suspend.',
+            'Akun Anda sedang dinonaktifkan oleh pengawas ujian.\nAnda tidak dapat login sementara akun masih di-suspend.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color:   Color(0xFFFECACA),
+              color: Color(0xFFB91C1C),
               fontSize: 12,
-              height:  1.6,
+              height: 1.5,
             ),
           ),
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
             decoration: BoxDecoration(
-              color:         Colors.white.withValues(alpha: 0.15),
-              borderRadius:  BorderRadius.circular(10),
-              border:        Border.all(color: Colors.white.withValues(alpha: 0.30)),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
             ),
             child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.support_agent_rounded, color: Colors.white, size: 16),
+                Icon(Icons.support_agent_rounded, color: ExamTheme.danger, size: 16),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Hubungi pengawas ruangan atau tim IT kelas untuk membuka akun Anda.',
-                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      color:      Colors.white,
-                      fontSize:   12,
+                      color: Color(0xFF7F1D1D),
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      height:     1.5,
+                      height: 1.4,
                     ),
                   ),
                 ),
@@ -961,45 +801,55 @@ class _LoginScreenState extends State<LoginScreen>
 
   Widget _buildUsernameField() {
     return TextFormField(
-      controller:           _userCtrl,
-      focusNode:            _userFocus,
-      keyboardType:         TextInputType.text,
-      textInputAction:      TextInputAction.next,
+      controller: _userCtrl,
+      focusNode: _userFocus,
+      keyboardType: TextInputType.text,
+      textInputAction: TextInputAction.next,
       // emailAddress di-nonaktifkan: banyak keyboard Android auto-capitalize
       // atau auto-correct username sehingga login gagal meski password benar.
-      autocorrect:          false,
-      enableSuggestions:    false,
-      textCapitalization:   TextCapitalization.none,
-      autofillHints:        const [AutofillHints.username],
-      enabled:              !_isLoading,
-      style:                const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
-      decoration:           _inputDeco(hint: 'username atau email Moodle', icon: Icons.person_outline_rounded).copyWith(
+      autocorrect: false,
+      enableSuggestions: false,
+      textCapitalization: TextCapitalization.none,
+      autofillHints: const [AutofillHints.username],
+      enabled: !_isLoading,
+      style: const TextStyle(fontSize: 14, color: ExamTheme.darkerText),
+      decoration: _inputDeco(
+        hint: 'username atau email Moodle',
+        icon: Icons.person_outline_rounded,
+      ).copyWith(
         suffixIcon: IconButton(
-          icon: const Icon(Icons.qr_code_scanner_rounded, color: Color(0xFF2563EB), size: 20),
+          icon: const Icon(
+            Icons.qr_code_scanner_rounded,
+            color: ExamTheme.primaryDeep,
+            size: 20,
+          ),
           tooltip: 'Scan Barcode Kartu Ujian',
           onPressed: _isLoading ? null : _scanQrCard,
         ),
       ),
-      onFieldSubmitted:     (_) => _passFocus.requestFocus(),
+      onFieldSubmitted: (_) => _passFocus.requestFocus(),
       validator: (v) => (v == null || v.trim().isEmpty) ? 'Username wajib diisi' : null,
     );
   }
 
   Widget _buildPasswordField() {
     return TextFormField(
-      controller:      _passCtrl,
-      focusNode:       _passFocus,
-      obscureText:     _obscurePass,
+      controller: _passCtrl,
+      focusNode: _passFocus,
+      obscureText: _obscurePass,
       textInputAction: TextInputAction.done,
-      autofillHints:   const [AutofillHints.password],
-      enabled:         !_isLoading,
-      style:           const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
-      decoration:      _inputDeco(hint: 'password akun Moodle', icon: Icons.lock_outline_rounded).copyWith(
+      autofillHints: const [AutofillHints.password],
+      enabled: !_isLoading,
+      style: const TextStyle(fontSize: 14, color: ExamTheme.darkerText),
+      decoration: _inputDeco(
+        hint: 'password akun Moodle',
+        icon: Icons.lock_outline_rounded,
+      ).copyWith(
         suffixIcon: IconButton(
           icon: Icon(
             _obscurePass ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-            color: const Color(0xFF94A3B8),
-            size: 18,
+            color: ExamTheme.mutedText,
+            size: 19,
           ),
           onPressed: () => setState(() => _obscurePass = !_obscurePass),
         ),
@@ -1011,33 +861,33 @@ class _LoginScreenState extends State<LoginScreen>
 
   InputDecoration _inputDeco({required String hint, required IconData icon}) {
     return InputDecoration(
-      hintText:   hint,
-      hintStyle:  const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
-      prefixIcon: Icon(icon, color: const Color(0xFF94A3B8), size: 18),
-      filled:     true,
-      fillColor:  const Color(0xFFF8FAFC),
+      hintText: hint,
+      hintStyle: const TextStyle(color: ExamTheme.mutedText, fontSize: 13),
+      prefixIcon: Icon(icon, color: ExamTheme.lightText, size: 18),
+      filled: true,
+      fillColor: ExamTheme.softCard,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide:   const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: ExamTheme.divider, width: 1.2),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide:   const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: ExamTheme.divider, width: 1.2),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide:   const BorderSide(color: Color(0xFF2563EB), width: 2),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: ExamTheme.primary, width: 1.8),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide:   const BorderSide(color: Color(0xFFDC2626), width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: ExamTheme.danger, width: 1.4),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide:   const BorderSide(color: Color(0xFFDC2626), width: 2),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: ExamTheme.danger, width: 1.8),
       ),
-      errorStyle: const TextStyle(fontSize: 11, color: Color(0xFFDC2626)),
+      errorStyle: const TextStyle(fontSize: 11, color: ExamTheme.danger),
     );
   }
 
@@ -1045,71 +895,50 @@ class _LoginScreenState extends State<LoginScreen>
     return SizedBox(
       width: double.infinity,
       height: 50,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: _isLoading
-              ? null
-              : const LinearGradient(
-                  colors: [Color(0xFF1D4ED8), Color(0xFF2563EB), Color(0xFF3B82F6)],
-                ),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: _isLoading
-              ? null
-              : [
-                  BoxShadow(
-                    color:      const Color(0xFF2563EB).withValues(alpha: 0.40),
-                    blurRadius: 16,
-                    offset:     const Offset(0, 6),
+      child: ElevatedButton(
+        onPressed: _isLoading ? null : _doLogin,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: ExamTheme.navy,
+          disabledBackgroundColor: ExamTheme.navy.withValues(alpha: 0.55),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: _isLoading
+            ? const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 17,
+                    height: 17,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Text(
+                    'Memproses...',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                 ],
-        ),
-        child: ElevatedButton(
-          onPressed: _isLoading ? null : _doLogin,
-          style: ElevatedButton.styleFrom(
-            backgroundColor:         Colors.transparent,
-            disabledBackgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.55),
-            foregroundColor:         Colors.white,
-            elevation:               0,
-            shadowColor:             Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: _isLoading
-              ? const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 17,
-                      height: 17,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.login_rounded, size: 18),
+                  SizedBox(width: 8),
+                  Text(
+                    'Masuk ke Ujian',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
                     ),
-                    SizedBox(width: 12),
-                    Text(
-                      'Memproses...',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                )
-              : const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.login_rounded, size: 18),
-                    SizedBox(width: 8),
-                    Text(
-                      'Masuk ke Ujian',
-                      style: TextStyle(
-                        fontSize:   15,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ],
-                ),
-        ),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -1119,85 +948,23 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildFooter() {
     return Column(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(width: 40, height: 1, color: Colors.white12),
-            const SizedBox(width: 10),
-            Text(
-              'EXAM DOSMAN © SMAN 1 Gianyar',
-              style: TextStyle(
-                fontSize: 10,
-                color:    Colors.white.withValues(alpha: 0.35),
-                letterSpacing: 0.3,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Container(width: 40, height: 1, color: Colors.white12),
-          ],
+        const Text(
+          'EXAM DOSMAN • SMA Negeri 1 Gianyar',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: ExamTheme.lightText,
+          ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(
           '$kAppVersionFull — Sistem Ujian Terkelola',
-          style: TextStyle(
-            fontSize: 9,
-            color:    Colors.white.withValues(alpha: 0.22),
-            letterSpacing: 0.5,
+          style: const TextStyle(
+            fontSize: 10.5,
+            color: ExamTheme.mutedText,
           ),
         ),
       ],
     );
   }
-}
-
-// ─── Decorative Widgets ───────────────────────────────────────────────────────
-
-class _DecorCircle extends StatelessWidget {
-  const _DecorCircle({required this.size, required this.opacity});
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: opacity),
-          width: 1.5,
-        ),
-      ),
-    );
-  }
-}
-
-class _DotGrid extends StatelessWidget {
-  const _DotGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(painter: _DotGridPainter());
-  }
-}
-
-class _DotGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    const spacing = 28.0;
-    const dotR    = 1.0;
-    final paint   = Paint()..color = Colors.white.withValues(alpha: 0.06);
-
-    for (double x = 0; x < size.width; x += spacing) {
-      for (double y = 0; y < size.height; y += spacing) {
-        // Pola bintang pada setiap 4 titik
-        final offset = (x / spacing + y / spacing).toInt().isEven ? 0.0 : spacing / 2;
-        canvas.drawCircle(Offset(x + offset, y), dotR, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
 }

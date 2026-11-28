@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import '../config/app_config.dart';
 import '../services/auth_service.dart';
 import '../services/kiosk_controller.dart';
+import '../theme/exam_theme.dart';
 import 'exit_password_dialog.dart';
 
 /// Bungkus konten app; tampilkan banner jika kiosk aktif dan pin/Guided Access belum aktif.
@@ -167,15 +168,15 @@ class _PinReminderLayerState extends State<PinReminderLayer>
         Container(
           width: 22,
           height: 22,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.25),
-            borderRadius: BorderRadius.circular(11),
+          decoration: const BoxDecoration(
+            color: ExamTheme.primarySoft,
+            shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
           child: Text(
             num,
             style: const TextStyle(
-              color: Colors.white,
+              color: ExamTheme.primaryDeep,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -185,10 +186,11 @@ class _PinReminderLayerState extends State<PinReminderLayer>
         Expanded(
           child: Text(
             text,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
+            style: const TextStyle(
+              color: ExamTheme.darkText,
               fontSize: 13,
-              height: 1.4,
+              fontWeight: FontWeight.w500,
+              height: 1.45,
             ),
           ),
         ),
@@ -305,156 +307,200 @@ class _PinReminderLayerState extends State<PinReminderLayer>
         if (showBanner)
           Positioned.fill(
             child: Material(
-              color: const Color(0xFF1E3A8A),
+              color: ExamTheme.canvas,
               child: Stack(
                 children: [
                   SafeArea(
                     child: Center(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(28, 24, 28, 88),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 80,
-                              height: 80,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(24),
-                              ),
-                              child: Icon(
-                                isIOS ? Icons.lock_clock_rounded : Icons.push_pin_rounded,
-                                color: Colors.white,
-                                size: 40,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            Text(
-                              isIOS ? 'Mode Ujian Belum Terkunci' : 'Aplikasi Belum Disematkan',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              isIOS
-                                  ? 'Aplikasi harus dalam mode Akses Terpandu (Guided Access) agar ujian dapat berjalan dengan aman.'
-                                  : 'Aplikasi harus dalam mode sematan layar agar ujian dapat berjalan dengan aman. '
-                                      'Konten kuis tidak bisa diakses sebelum aplikasi disematkan.',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.8),
-                                fontSize: 13,
-                                height: 1.6,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 20),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.15),
+                        padding: const EdgeInsets.fromLTRB(22, 24, 22, 92),
+                        child: Container(
+                          width: double.infinity,
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                          decoration: ExamTheme.cardDecoration(radius: 24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 76,
+                                height: 76,
+                                decoration: const BoxDecoration(
+                                  color: ExamTheme.primarySoft,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  isIOS
+                                      ? Icons.lock_clock_rounded
+                                      : Icons.push_pin_rounded,
+                                  color: ExamTheme.primaryDeep,
+                                  size: 38,
                                 ),
                               ),
-                              child: Column(
-                                children: isIOS
-                                    ? [
-                                        _stepRow('1', 'Aktifkan Pengaturan > Aksesibilitas > Akses Terpandu (Guided Access)'),
-                                        const SizedBox(height: 10),
-                                        _stepRow('2', 'Tekan tombol Samping (Power) / Home 3 kali dengan cepat'),
-                                        const SizedBox(height: 10),
-                                        _stepRow('3', 'Ketuk "Mulai" di pojok kanan atas untuk mengunci layar ujian'),
-                                      ]
-                                    : [
-                                        _stepRow('1', 'Ketuk "Sematkan Ulang" di bawah'),
-                                        const SizedBox(height: 10),
-                                        _stepRow('2', 'Ikuti petunjuk sematan yang muncul di layar perangkat'),
-                                        const SizedBox(height: 10),
-                                        _stepRow('3', 'Jika fitur Semat Layar nonaktif di HP, buka Pengaturan Semat Layar lalu aktifkan'),
-                                      ],
+                              const SizedBox(height: 20),
+                              Text(
+                                isIOS
+                                    ? 'Mode Ujian Belum Terkunci'
+                                    : 'Aplikasi Belum Disematkan',
+                                style: const TextStyle(
+                                  color: ExamTheme.darkerText,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                textAlign: TextAlign.center,
                               ),
-                            ),
-                            if (_exitError.isNotEmpty) ...[
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 10),
+                              Text(
+                                isIOS
+                                    ? 'Aplikasi harus dalam mode Akses Terpandu (Guided Access) agar ujian dapat berjalan dengan aman.'
+                                    : 'Aplikasi harus dalam mode sematan layar agar ujian dapat berjalan dengan aman. '
+                                        'Konten kuis tidak bisa diakses sebelum aplikasi disematkan.',
+                                style: const TextStyle(
+                                  color: ExamTheme.lightText,
+                                  fontSize: 13.5,
+                                  height: 1.55,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 18),
                               Container(
                                 width: double.infinity,
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFDC2626).withValues(alpha: 0.25),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFFFCA5A5)),
+                                  color: ExamTheme.softCard,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: ExamTheme.divider),
                                 ),
-                                child: Text(
-                                  _exitError,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                child: Column(
+                                  children: isIOS
+                                      ? [
+                                          _stepRow(
+                                            '1',
+                                            'Aktifkan Pengaturan > Aksesibilitas > Akses Terpandu (Guided Access)',
+                                          ),
+                                          const SizedBox(height: 10),
+                                          _stepRow(
+                                            '2',
+                                            'Tekan tombol Samping (Power) / Home 3 kali dengan cepat',
+                                          ),
+                                          const SizedBox(height: 10),
+                                          _stepRow(
+                                            '3',
+                                            'Ketuk "Mulai" di pojok kanan atas untuk mengunci layar ujian',
+                                          ),
+                                        ]
+                                      : [
+                                          _stepRow(
+                                            '1',
+                                            'Ketuk "Sematkan Ulang" di bawah',
+                                          ),
+                                          const SizedBox(height: 10),
+                                          _stepRow(
+                                            '2',
+                                            'Ikuti petunjuk sematan yang muncul di layar perangkat',
+                                          ),
+                                          const SizedBox(height: 10),
+                                          _stepRow(
+                                            '3',
+                                            'Jika fitur Semat Layar nonaktif di HP, buka Pengaturan Semat Layar lalu aktifkan',
+                                          ),
+                                        ],
                                 ),
                               ),
-                            ],
-                            const SizedBox(height: 24),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 52,
-                              child: ElevatedButton.icon(
-                                onPressed: _onTapPinAgain,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: const Color(0xFF1E3A8A),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                              if (_exitError.isNotEmpty) ...[
+                                const SizedBox(height: 14),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
                                   ),
-                                ),
-                                icon: Icon(
-                                  isIOS ? Icons.lock_outline_rounded : Icons.push_pin_rounded,
-                                  size: 20,
-                                ),
-                                label: Text(
-                                  isIOS ? 'Buka Pengaturan iPhone' : 'Sematkan Ulang',
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (showPinSettingsBtn) ...[
-                              const SizedBox(height: 12),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 48,
-                                child: OutlinedButton.icon(
-                                  onPressed: () => _kiosk.openScreenPinningSettings(),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                    side: BorderSide(
-                                      color: Colors.white.withValues(alpha: 0.55),
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
+                                  decoration: BoxDecoration(
+                                    color: ExamTheme.dangerSoft,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFFFCA5A5),
                                     ),
                                   ),
-                                  icon: const Icon(Icons.settings_rounded, size: 18),
-                                  label: const Text(
-                                    'Buka Pengaturan Semat Layar',
-                                    style: TextStyle(
-                                      fontSize: 14,
+                                  child: Text(
+                                    _exitError,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: ExamTheme.danger,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
+                              ],
+                              const SizedBox(height: 20),
+                              Container(
+                                width: double.infinity,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(15),
+                                  boxShadow: ExamTheme.primaryButtonShadow,
+                                ),
+                                child: ElevatedButton.icon(
+                                  onPressed: _onTapPinAgain,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: ExamTheme.primaryDeep,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                  ),
+                                  icon: Icon(
+                                    isIOS
+                                        ? Icons.lock_outline_rounded
+                                        : Icons.push_pin_rounded,
+                                    size: 20,
+                                  ),
+                                  label: Text(
+                                    isIOS
+                                        ? 'Buka Pengaturan iPhone'
+                                        : 'Sematkan Ulang',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
                               ),
+                              if (showPinSettingsBtn) ...[
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 48,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _kiosk.openScreenPinningSettings(),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: ExamTheme.primaryDeep,
+                                      side: const BorderSide(
+                                        color: ExamTheme.divider,
+                                        width: 1.5,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.settings_rounded,
+                                      size: 18,
+                                    ),
+                                    label: const Text(
+                                      'Buka Pengaturan Semat Layar',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -466,19 +512,20 @@ class _PinReminderLayerState extends State<PinReminderLayer>
                     child: FloatingActionButton.extended(
                       heroTag: 'pin_exit_btn',
                       onPressed: _exitBusy ? null : _handleExitWithPassword,
-                      backgroundColor: Colors.red.withValues(alpha: 0.18),
-                      foregroundColor: Colors.red.shade100,
-                      elevation: 2,
+                      backgroundColor: ExamTheme.dangerSoft,
+                      foregroundColor: ExamTheme.danger,
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(
-                          color: Colors.red.withValues(alpha: 0.4),
-                        ),
+                        side: const BorderSide(color: Color(0xFFFCA5A5)),
                       ),
                       icon: const Icon(Icons.exit_to_app_rounded, size: 16),
                       label: Text(
                         _exitBusy ? 'Memverifikasi...' : 'Keluar',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -495,7 +542,7 @@ class _PinReminderLayerState extends State<PinReminderLayer>
             right: 0,
             child: Container(
               height: 100 + bottomPadding,
-              color: const Color(0xFF0F172A),
+              color: ExamTheme.navy,
               alignment: Alignment.topCenter,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               child: const Row(
@@ -508,7 +555,7 @@ class _PinReminderLayerState extends State<PinReminderLayer>
                       'Siswa tidak diperkenankan keluar dari aplikasi selama ujian berlangsung. '
                       'Keluar dari aplikasi akan menyebabkan perangkat Anda diblokir secara otomatis.',
                       style: TextStyle(
-                        color: Color(0xFFCBD5E1),
+                        color: Color(0xFFE2E8F0),
                         fontSize: 12,
                         height: 1.5,
                         fontWeight: FontWeight.w500,

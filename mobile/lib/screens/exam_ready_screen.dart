@@ -9,6 +9,7 @@ import '../services/auth_service.dart';
 import '../services/exam_service.dart';
 import '../services/kiosk_controller.dart';
 import '../services/offline_quiz_service.dart';
+import '../theme/exam_theme.dart';
 import '../widgets/proctor_rescue_dialog.dart';
 import 'offline_quiz_screen.dart';
 
@@ -188,16 +189,31 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        backgroundColor: ExamTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Row(
           children: [
-            Icon(Icons.save_rounded, color: Color(0xFF60A5FA), size: 22),
-            SizedBox(width: 8),
-            Expanded(
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: ExamTheme.primarySoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.save_rounded,
+                color: ExamTheme.primaryDeep,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
               child: Text(
                 'Jawaban Tersimpan Ditemukan',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  color: ExamTheme.darkerText,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -207,21 +223,21 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
           '($answered / $total soal).\nStatus: $statusLabel.\n\n'
           'Jawaban lokal tetap disimpan permanen selama aplikasi tidak di-uninstall, '
           'kecuali Anda memilih menghapusnya untuk mengerjakan ulang kuis ini.',
-          style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13, height: 1.5),
+          style: const TextStyle(color: ExamTheme.darkText, fontSize: 13, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, null),
             child: Text(
               existing.isArchived ? 'Batal (Pertahankan Jawaban Lama)' : 'Batal',
-              style: const TextStyle(color: Colors.white70),
+              style: const TextStyle(color: ExamTheme.lightText),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'discard'),
             child: const Text(
               'Hapus Jawaban Lama & Kerjakan Baru',
-              style: TextStyle(color: Color(0xFFFCA5A5), fontWeight: FontWeight.w700),
+              style: TextStyle(color: ExamTheme.danger, fontWeight: FontWeight.w700),
             ),
           ),
           if (existing.answeredCount > 0 &&
@@ -258,27 +274,31 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF450A0A),
+        backgroundColor: ExamTheme.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFF87171), width: 1.2),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFFFCA5A5), width: 1.2),
         ),
         title: const Text(
           'Hapus Jawaban Lama?',
-          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+          style: TextStyle(
+            color: ExamTheme.danger,
+            fontSize: 16.5,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         content: const Text(
           'Jawaban lokal yang tersimpan untuk kuis ini akan dihapus permanen agar Anda bisa mengerjakan kuis dari awal. Yakin lanjutkan?',
-          style: TextStyle(color: Color(0xFFFECACA), fontSize: 13, height: 1.5),
+          style: TextStyle(color: ExamTheme.darkText, fontSize: 13, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal', style: TextStyle(color: Colors.white70)),
+            child: const Text('Batal', style: TextStyle(color: ExamTheme.lightText)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: ElevatedButton.styleFrom(backgroundColor: ExamTheme.danger),
             child: const Text('Ya, Hapus Jawaban Lama'),
           ),
         ],
@@ -353,19 +373,29 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1917),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: ExamTheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFFFECACA), width: 1.2),
+        ),
         title: Row(
           children: [
-            Icon(icon, color: const Color(0xFFEF4444), size: 24),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: ExamTheme.dangerSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: ExamTheme.danger, size: 22),
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 title,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: ExamTheme.darkerText,
                   fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -374,16 +404,16 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
         content: Text(
           message,
           style: const TextStyle(
-            color: Colors.white70,
+            color: ExamTheme.darkText,
             fontSize: 13,
-            height: 1.6,
+            height: 1.55,
           ),
         ),
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
+              backgroundColor: ExamTheme.danger,
               foregroundColor: Colors.white,
             ),
             child: const Text('Saya Mengerti'),
@@ -403,27 +433,39 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        backgroundColor: ExamTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Row(
           children: [
-            Text('⛔ ', style: TextStyle(fontSize: 22)),
-            Expanded(
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: ExamTheme.dangerSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.block_rounded, color: ExamTheme.danger, size: 22),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
               child: Text(
                 'Sesi Diblokir',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
-                    color: Color(0xFFDC2626)),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: ExamTheme.danger,
+                ),
               ),
             ),
           ],
         ),
         content: Text(
           body,
-          style: const TextStyle(fontSize: 13, color: Color(0xFF374151), height: 1.6),
+          style: const TextStyle(fontSize: 13, color: ExamTheme.darkText, height: 1.55),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Tutup', style: TextStyle(color: Color(0xFF6B7280))),
+            child: const Text('Tutup', style: TextStyle(color: ExamTheme.lightText)),
           ),
         ],
       ),
@@ -435,32 +477,48 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
+        backgroundColor: ExamTheme.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
         ),
-        title: const Row(
+        title: Row(
           children: [
-            Text('🔒 ', style: TextStyle(fontSize: 22)),
-            Text(
-              'Masuk Mode Lockdown',
-              style: TextStyle(
-                fontSize:   17,
-                fontWeight: FontWeight.w700,
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: ExamTheme.primarySoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.lock_outline_rounded,
+                color: ExamTheme.primaryDeep,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Masuk Mode Lockdown',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: ExamTheme.darkerText,
+                ),
               ),
             ),
           ],
         ),
         content: const Text(
           'Setelah masuk, aplikasi akan:\n\n'
-          '• Mencegah screenshot\n'
-          '• Memblokir copy/paste\n'
-          '• Melaporkan jika aplikasi diminimize\n'
-          '• Mengirim data ke guru secara real-time\n\n'
-          'Pastikan kamu siap sebelum memulai.',
+          '• Mencegah screenshot dan rekaman layar\n'
+          '• Memblokir salin/tempel teks\n'
+          '• Melaporkan jika aplikasi ditinggalkan\n'
+          '• Memantau sesi ujian secara real-time\n\n'
+          'Pastikan Anda siap sebelum memulai.',
           style: TextStyle(
             fontSize: 13,
-            color:    Color(0xFF374151),
-            height:   1.6,
+            color: ExamTheme.darkText,
+            height: 1.6,
           ),
         ),
         actions: [
@@ -468,22 +526,22 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text(
               'Batal',
-              style: TextStyle(color: Color(0xFF6B7280)),
+              style: TextStyle(color: ExamTheme.lightText),
             ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
+              backgroundColor: ExamTheme.primaryDeep,
               foregroundColor: Colors.white,
-              elevation:       0,
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
             child: const Text(
               'Mulai Sekarang',
-              style: TextStyle(fontWeight: FontWeight.w600),
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -496,51 +554,39 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB),
+      backgroundColor: ExamTheme.canvas,
       appBar: _buildAppBar(),
       body: FadeTransition(
         opacity: _fadeAnim,
         child: SlideTransition(
           position: _slideAnim,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ── Info Siswa ───────────────────────────────────────────────
-                if (_username.isNotEmpty) _buildStudentInfo(),
-
+                if (_username.isNotEmpty) ...[
+                  _buildStudentInfo(),
+                  const SizedBox(height: 14),
+                ],
+                _buildQuizHeroCard(),
+                const SizedBox(height: 14),
+                _buildQuickStatsRow(),
                 const SizedBox(height: 16),
-
-                // ── Info Quiz ────────────────────────────────────────────────
-                _buildQuizInfoCard(),
-
-                const SizedBox(height: 16),
-
-                // ── Aturan Lockdown ──────────────────────────────────────────
                 _buildLockdownRules(),
-
-                const SizedBox(height: 20),
-
-                // ── Persetujuan ──────────────────────────────────────────────
+                const SizedBox(height: 18),
                 _buildAgreementCheckbox(),
-
-                const SizedBox(height: 24),
-
-                // ── Tombol Mulai ─────────────────────────────────────────────
+                const SizedBox(height: 20),
                 _buildStartButton(),
-
                 const SizedBox(height: 12),
-
-                // ── Keterangan kecil ─────────────────────────────────────────
                 const Center(
                   child: Text(
-                    'Semua aktivitas selama ujian dipantau oleh guru secara real-time.',
+                    'Semua aktivitas selama ujian dipantau secara real-time.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 11,
-                      color:    Color(0xFF9CA3AF),
-                      height:   1.5,
+                      fontSize: 11.5,
+                      color: ExamTheme.mutedText,
+                      height: 1.5,
                     ),
                   ),
                 ),
@@ -556,50 +602,25 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: const Color(0xFF1E3A5F),
-      foregroundColor: Colors.white,
-      elevation:       0,
+      backgroundColor: ExamTheme.surface,
+      foregroundColor: ExamTheme.darkerText,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       leading: IconButton(
-        icon:      const Icon(Icons.arrow_back_ios_new, size: 20),
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
         onPressed: () => Navigator.of(context).pop(),
       ),
       title: const Text(
         'Persiapan Ujian',
         style: TextStyle(
-          fontSize:   16,
+          fontSize: 17,
           fontWeight: FontWeight.w700,
-          color:      Colors.white,
+          color: ExamTheme.darkerText,
         ),
       ),
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(23),
-        child: Column(
-          children: [
-            Container(
-              width:   double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              color:   const Color(0xFF162E4A),
-              child: const Text(
-                'SMAN 1 GIANYAR',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize:      11,
-                  fontWeight:    FontWeight.w700,
-                  color:         Colors.white60,
-                  letterSpacing: 1.5,
-                ),
-              ),
-            ),
-            Container(
-              height: 3,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
-                ),
-              ),
-            ),
-          ],
-        ),
+      bottom: const PreferredSize(
+        preferredSize: Size.fromHeight(1),
+        child: Divider(height: 1, color: ExamTheme.divider),
       ),
     );
   }
@@ -608,196 +629,263 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
 
   Widget _buildStudentInfo() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color:        const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(10),
-        border:       Border.all(color: const Color(0xFFBFDBFE)),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: ExamTheme.cardDecoration(
+        color: ExamTheme.primarySoft,
+        radius: 14,
+        shadows: ExamTheme.softShadow,
       ),
       child: Row(
         children: [
-          const Text('👤', style: TextStyle(fontSize: 20)),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Peserta Ujian',
-                style: TextStyle(
-                  fontSize: 11,
-                  color:    Color(0xFF3B82F6),
-                  fontWeight: FontWeight.w500,
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const Icon(
+              Icons.person_outline_rounded,
+              color: ExamTheme.primaryDeep,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Peserta Ujian',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: ExamTheme.primaryDeep,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              Text(
-                _username,
-                style: const TextStyle(
-                  fontSize:   14,
-                  fontWeight: FontWeight.w700,
-                  color:      Color(0xFF1E40AF),
+                const SizedBox(height: 1),
+                Text(
+                  _username,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: ExamTheme.darkerText,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  // ─── Quiz Info Card ───────────────────────────────────────────────────────────
+  // ─── Hero Card (CourseInfoScreen Style) ──────────────────────────────────────
 
-  Widget _buildQuizInfoCard() {
+  Widget _buildQuizHeroCard() {
     return Container(
-      width:   double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color:        Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border:       Border.all(color: const Color(0xFFE5E7EB)),
-        boxShadow: [
-          BoxShadow(
-            color:     Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset:     const Offset(0, 2),
-          ),
-        ],
-      ),
+      width: double.infinity,
+      decoration: ExamTheme.cardDecoration(radius: 20),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color:        const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.quiz_outlined,
-                  color: Color(0xFF2563EB),
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Text(
-                'Informasi Ujian',
-                style: TextStyle(
-                  fontSize:   15,
-                  fontWeight: FontWeight.w700,
-                  color:      Color(0xFF1F2937),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-          const Divider(height: 1, color: Color(0xFFF3F4F6)),
-          const SizedBox(height: 16),
-
-          // Nama Quiz
-          _buildInfoRow(
-            icon:  Icons.assignment_outlined,
-            label: 'Nama Ujian',
-            value: widget.quiz.name,
-            color: const Color(0xFF2563EB),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Batas Waktu
-          _buildInfoRow(
-            icon:  Icons.timer_outlined,
-            label: 'Batas Waktu',
-            value: widget.quiz.timeLimitLabel,
-            color: const Color(0xFFD97706),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Jadwal
-          _buildInfoRow(
-            icon:  Icons.calendar_today_outlined,
-            label: 'Jadwal',
-            value: widget.quiz.scheduleLabel,
-            color: const Color(0xFF059669),
-          ),
-
-          // Percobaan
-          if (widget.quiz.attempts > 0) ...[
-            const SizedBox(height: 12),
-            _buildInfoRow(
-              icon:  Icons.replay_outlined,
-              label: 'Percobaan',
-              value: '${widget.quiz.attempts}x',
-              color: const Color(0xFF7C3AED),
-            ),
-          ],
-
-          // Deskripsi
-          if (widget.quiz.intro.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            const Divider(height: 1, color: Color(0xFFF3F4F6)),
-            const SizedBox(height: 12),
-            Text(
-              widget.quiz.intro,
-              style: const TextStyle(
-                fontSize: 13,
-                color:    Color(0xFF6B7280),
-                height:   1.6,
+          Container(
+            height: 122,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFE0F4FD), Color(0xFFF3F8FC)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
             ),
-          ],
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          'Paket Ujian Terkunci',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: ExamTheme.primaryDeep,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Baca instruksi & siapkan koneksi sebelum memulai',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: ExamTheme.lightText,
+                          fontWeight: FontWeight.w500,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Image.asset(
+                  'assets/design_course/webInterFace.png',
+                  width: 104,
+                  height: 98,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.quiz_outlined,
+                    size: 48,
+                    color: ExamTheme.primaryDeep,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.quiz.name,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: ExamTheme.darkerText,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.calendar_today_outlined,
+                      size: 14,
+                      color: ExamTheme.lightText,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        widget.quiz.scheduleLabel,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: ExamTheme.lightText,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (widget.quiz.intro.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Divider(height: 1, color: ExamTheme.divider),
+                  const SizedBox(height: 12),
+                  Text(
+                    widget.quiz.intro,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: ExamTheme.darkText,
+                      height: 1.55,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildInfoRow({
-    required IconData icon,
-    required String   label,
-    required String   value,
-    required Color    color,
-  }) {
+  // ─── 3-Tile Quick Stats Row (DesignCourse getTimeBoxUI Style) ────────────────
+
+  Widget _buildQuickStatsRow() {
+    final attemptsText = widget.quiz.attempts > 0 ? '${widget.quiz.attempts}x' : '1x';
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width:  32,
-          height: 32,
-          decoration: BoxDecoration(
-            color:        color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Icon(icon, size: 16, color: color),
-        ),
-        const SizedBox(width: 12),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color:    Color(0xFF9CA3AF),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize:   14,
-                  color:      Color(0xFF1F2937),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          child: _buildStatTile(
+            icon: Icons.timer_outlined,
+            value: widget.quiz.timeLimitLabel,
+            label: 'Durasi',
+            accent: ExamTheme.primaryDeep,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _buildStatTile(
+            icon: Icons.replay_rounded,
+            value: attemptsText,
+            label: 'Percobaan',
+            accent: const Color(0xFF6D28D9),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _buildStatTile(
+            icon: Icons.shield_outlined,
+            value: 'Aktif',
+            label: 'Lockdown',
+            accent: ExamTheme.success,
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildStatTile({
+    required IconData icon,
+    required String value,
+    required String label,
+    required Color accent,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+      decoration: ExamTheme.cardDecoration(
+        radius: 16,
+        shadows: ExamTheme.softShadow,
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 19, color: accent),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: accent,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: ExamTheme.lightText,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -806,73 +894,85 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
   Widget _buildLockdownRules() {
     const rules = [
       (
-        icon:  '🔒',
+        icon: Icons.screenshot_monitor_outlined,
         title: 'Screenshot Diblokir',
-        desc:  'Layar dilindungi — tidak bisa di-screenshot atau direkam.',
+        desc: 'Layar dilindungi — tidak bisa di-screenshot atau direkam.',
       ),
       (
-        icon:  '📋',
+        icon: Icons.content_paste_off_rounded,
         title: 'Copy/Paste Dinonaktifkan',
-        desc:  'Menyalin teks soal atau jawaban tidak diperbolehkan.',
+        desc: 'Menyalin teks soal atau jawaban tidak diperbolehkan.',
       ),
       (
-        icon:  '📱',
+        icon: Icons.stay_current_portrait_rounded,
         title: 'Jangan Minimize Aplikasi',
-        desc:  'Membuka aplikasi lain atau menekan tombol Home akan dicatat.',
+        desc: 'Membuka aplikasi lain atau melepas sematan layar akan tercatat.',
       ),
       (
-        icon:  '💓',
-        title: 'Heartbeat Otomatis',
-        desc:  'Aplikasi mengirim sinyal tiap 10 detik. Koneksi terputus = diblokir.',
+        icon: Icons.wifi_tethering_rounded,
+        title: 'Pemantauan Koneksi',
+        desc: 'Jawaban tetap tersimpan aman di HP dan dikirim saat sinyal stabil.',
       ),
       (
-        icon:  '👁️',
+        icon: Icons.visibility_outlined,
         title: 'Dipantau Real-Time',
-        desc:  'Semua aktivitas terkirim ke guru secara langsung.',
+        desc: 'Status sesi ujian terhubung ke panel pengawas ruangan.',
       ),
     ];
 
     return Container(
-      width:   double.infinity,
+      width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color:        const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(14),
-        border:       Border.all(color: const Color(0xFFFDE68A)),
-      ),
+      decoration: ExamTheme.cardDecoration(radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
-          const Row(
+          Row(
             children: [
-              Text('⚠️', style: TextStyle(fontSize: 20)),
-              SizedBox(width: 10),
-              Text(
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: ExamTheme.warningSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.gpp_good_outlined,
+                  color: ExamTheme.warning,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
                 'Aturan Mode Lockdown',
                 style: TextStyle(
-                  fontSize:   15,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color:      Color(0xFF92400E),
+                  color: ExamTheme.darkerText,
                 ),
               ),
             ],
           ),
-
           const SizedBox(height: 14),
-
-          // Daftar aturan
           ...rules.map(
             (rule) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    rule.icon,
-                    style: const TextStyle(fontSize: 18),
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: ExamTheme.softCard,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      rule.icon,
+                      size: 16,
+                      color: ExamTheme.primaryDeep,
+                    ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -880,9 +980,9 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
                         Text(
                           rule.title,
                           style: const TextStyle(
-                            fontSize:   13,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color:      Color(0xFF92400E),
+                            color: ExamTheme.darkerText,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -890,8 +990,8 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
                           rule.desc,
                           style: const TextStyle(
                             fontSize: 12,
-                            color:    Color(0xFFB45309),
-                            height:   1.5,
+                            color: ExamTheme.lightText,
+                            height: 1.45,
                           ),
                         ),
                       ],
@@ -911,18 +1011,16 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
   Widget _buildAgreementCheckbox() {
     return GestureDetector(
       onTap: () => setState(() => _rulesAccepted = !_rulesAccepted),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _rulesAccepted
-              ? const Color(0xFFF0FDF4)
-              : Colors.white,
-          borderRadius: BorderRadius.circular(10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.all(15),
+        decoration: ExamTheme.cardDecoration(
+          color: _rulesAccepted ? ExamTheme.successSoft : ExamTheme.surface,
+          radius: 16,
+          shadows: ExamTheme.softShadow,
           border: Border.all(
-            color: _rulesAccepted
-                ? const Color(0xFF86EFAC)
-                : const Color(0xFFE5E7EB),
-            width: 1.5,
+            color: _rulesAccepted ? const Color(0xFF86EFAC) : ExamTheme.divider,
+            width: 1.4,
           ),
         ),
         child: Row(
@@ -930,24 +1028,24 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 150),
-              width:  22,
+              width: 22,
               height: 22,
               decoration: BoxDecoration(
                 color: _rulesAccepted
                     ? const Color(0xFF16A34A)
                     : Colors.transparent,
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(6),
                 border: Border.all(
                   color: _rulesAccepted
                       ? const Color(0xFF16A34A)
-                      : const Color(0xFF9CA3AF),
-                  width: 2,
+                      : ExamTheme.mutedText,
+                  width: 1.8,
                 ),
               ),
               child: _rulesAccepted
                   ? const Icon(
-                      Icons.check,
-                      size:  14,
+                      Icons.check_rounded,
+                      size: 15,
                       color: Colors.white,
                     )
                   : null,
@@ -960,8 +1058,9 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
                 'mencoba melakukan kecurangan.',
                 style: TextStyle(
                   fontSize: 13,
-                  color:    Color(0xFF374151),
-                  height:   1.6,
+                  color: ExamTheme.darkText,
+                  fontWeight: FontWeight.w500,
+                  height: 1.55,
                 ),
               ),
             ),
@@ -974,18 +1073,24 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
   // ─── Start Button ─────────────────────────────────────────────────────────────
 
   Widget _buildStartButton() {
-    return SizedBox(
-      width:  double.infinity,
-      height: 52,
+    return Container(
+      width: double.infinity,
+      height: 54,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow:
+            (!_isStarting && _rulesAccepted) ? ExamTheme.primaryButtonShadow : null,
+      ),
       child: ElevatedButton(
         onPressed: (_isStarting || !_rulesAccepted) ? null : _startExam,
         style: ElevatedButton.styleFrom(
-          backgroundColor:         const Color(0xFF2563EB),
-          disabledBackgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.5),
-          foregroundColor:         Colors.white,
-          elevation:               0,
+          backgroundColor: ExamTheme.primaryDeep,
+          disabledBackgroundColor: ExamTheme.chipBg,
+          foregroundColor: Colors.white,
+          disabledForegroundColor: ExamTheme.mutedText,
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
         child: _isStarting
@@ -993,10 +1098,10 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SizedBox(
-                    width:  18,
+                    width: 18,
                     height: 18,
-                    child:  CircularProgressIndicator(
-                      color:       Colors.white,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
                       strokeWidth: 2.5,
                     ),
                   ),
@@ -1004,7 +1109,7 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
                   Text(
                     'Memuat Ujian...',
                     style: TextStyle(
-                      fontSize:   15,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1013,14 +1118,13 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
             : const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('🔒', style: TextStyle(fontSize: 18)),
+                  Icon(Icons.lock_outline_rounded, size: 19),
                   SizedBox(width: 8),
                   Text(
                     'Mulai Ujian (Mode Lockdown)',
                     style: TextStyle(
-                      fontSize:   15,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
                     ),
                   ),
                 ],

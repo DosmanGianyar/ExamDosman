@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../theme/exam_theme.dart';
 
 class QrLoginScannerDialog extends StatefulWidget {
   const QrLoginScannerDialog({super.key});
@@ -123,7 +124,7 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
     return Container(
       height: height,
       decoration: const BoxDecoration(
-        color: Color(0xFF0F172A),
+        color: ExamTheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -134,7 +135,7 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: Colors.white24,
+              color: ExamTheme.divider,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -145,14 +146,14 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB).withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(10),
+                    color: ExamTheme.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
                     Icons.qr_code_scanner_rounded,
-                    color: Color(0xFF60A5FA),
+                    color: ExamTheme.primaryDeep,
                     size: 22,
                   ),
                 ),
@@ -164,17 +165,17 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
                       Text(
                         'Pindai Kartu Ujian',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: ExamTheme.darkerText,
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       SizedBox(height: 2),
                       Text(
                         'Arahkan kamera ke QR Code kartu peserta',
                         style: TextStyle(
-                          color: Colors.white60,
-                          fontSize: 11,
+                          color: ExamTheme.lightText,
+                          fontSize: 11.5,
                         ),
                       ),
                     ],
@@ -182,13 +183,13 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                  icon: const Icon(Icons.close_rounded, color: ExamTheme.lightText),
                 ),
               ],
             ),
           ),
 
-          const Divider(color: Colors.white12, height: 1),
+          const Divider(color: ExamTheme.divider, height: 1),
 
           // Area Kamera
           Expanded(
@@ -199,20 +200,20 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
                   controller: _controller,
                   errorBuilder: (context, error) {
                     return Container(
-                      color: const Color(0xFF0F172A),
+                      color: ExamTheme.canvas,
                       padding: const EdgeInsets.symmetric(horizontal: 28),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
                             padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                            decoration: const BoxDecoration(
+                              color: ExamTheme.dangerSoft,
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.videocam_off_rounded,
-                              color: Color(0xFFEF4444),
+                              color: ExamTheme.danger,
                               size: 36,
                             ),
                           ),
@@ -220,9 +221,9 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
                           const Text(
                             'Izin Kamera Diperlukan',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: ExamTheme.darkerText,
                               fontSize: 16,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                             textAlign: TextAlign.center,
                           ),
@@ -231,8 +232,8 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
                             'Akses kamera belum diizinkan atau ditolak oleh perangkat.\n'
                             'Buka Pengaturan perangkat lalu aktifkan izin Kamera untuk Dosman Exam.',
                             style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
+                              color: ExamTheme.lightText,
+                              fontSize: 12.5,
                               height: 1.5,
                             ),
                             textAlign: TextAlign.center,
@@ -248,14 +249,14 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
                             icon: const Icon(Icons.settings_rounded, size: 18),
                             label: const Text('Buka Pengaturan Kamera'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2563EB),
+                              backgroundColor: ExamTheme.primaryDeep,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                                 vertical: 12,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(14),
                               ),
                             ),
                           ),
@@ -280,11 +281,11 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
                   width: 240,
                   height: 240,
                   decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFF3B82F6), width: 2.5),
-                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: ExamTheme.primary, width: 2.5),
+                    borderRadius: BorderRadius.circular(18),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF3B82F6).withValues(alpha: 0.2),
+                        color: ExamTheme.primary.withValues(alpha: 0.22),
                         blurRadius: 16,
                         spreadRadius: 2,
                       ),
@@ -299,7 +300,7 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDC2626).withValues(alpha: 0.9),
+                        color: ExamTheme.danger.withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -325,10 +326,10 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
 
           // Toolbar kontrol kamera
           Container(
-            padding: EdgeInsets.fromLTRB(20, 14, 20, media.padding.bottom + 14),
+            padding: EdgeInsets.fromLTRB(20, 12, 20, media.padding.bottom + 12),
             decoration: const BoxDecoration(
-              color: Color(0xFF0B1120),
-              border: Border(top: BorderSide(color: Colors.white12, width: 1)),
+              color: ExamTheme.surface,
+              border: Border(top: BorderSide(color: ExamTheme.divider, width: 1)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -336,19 +337,27 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
                 TextButton.icon(
                   onPressed: () => _controller.toggleTorch(),
                   icon: const Icon(Icons.flash_on_rounded, size: 18),
-                  label: const Text('Lampu', style: TextStyle(fontSize: 12)),
+                  label: const Text('Lampu', style: TextStyle(fontSize: 12.5)),
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.white70,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    foregroundColor: ExamTheme.darkText,
+                    backgroundColor: ExamTheme.softCard,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
                 TextButton.icon(
                   onPressed: () => _controller.switchCamera(),
                   icon: const Icon(Icons.cameraswitch_rounded, size: 18),
-                  label: const Text('Ganti Kamera', style: TextStyle(fontSize: 12)),
+                  label: const Text('Ganti Kamera', style: TextStyle(fontSize: 12.5)),
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.white70,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    foregroundColor: ExamTheme.darkText,
+                    backgroundColor: ExamTheme.softCard,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ],
