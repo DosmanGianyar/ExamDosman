@@ -110,6 +110,61 @@ class _ExamReadyScreenState extends State<ExamReadyScreen>
       return;
     }
 
+    // Tolak pembukaan kuis ke-2 jika masih ada kuis lain yang sedang aktif dikerjakan.
+    final activePkg = await OfflineQuizService.findActiveInProgressPackage(userId);
+    if (!mounted) return;
+    if (activePkg != null && activePkg.quizId != widget.quiz.id) {
+      setState(() => _isStarting = false);
+      final goResume = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: ExamTheme.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          title: const Row(
+            children: [
+              Icon(Icons.lock_clock_rounded, color: ExamTheme.primaryDeep, size: 22),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Selesaikan Ujian Aktif Terlebih Dahulu',
+                  style: TextStyle(
+                    color: ExamTheme.darkerText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Anda sedang mengerjakan "${activePkg.quizName}". '
+            'Siswa tidak diizinkan membuka atau mengerjakan dua ujian sekaligus.\n\n'
+            'Selesaikan ujian yang sedang berlangsung terlebih dahulu.',
+            style: const TextStyle(color: ExamTheme.darkText, fontSize: 13, height: 1.5),
+          ),
+          actions: [
+            ElevatedButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ExamTheme.primaryDeep,
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.play_arrow_rounded, size: 18),
+              label: const Text('Lanjutkan Ujian Aktif'),
+            ),
+          ],
+        ),
+      );
+      if (goResume == true && mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          OfflineQuizScreen.routeForPackage(activePkg, fallbackUserId: userId),
+          (route) => false,
+        );
+      }
+      return;
+    }
+
     // Cek status sesi — apakah siswa masih terblokir dari sesi sebelumnya
     try {
       final sessionInfo = await ExamService.registerSession(

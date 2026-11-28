@@ -5,6 +5,8 @@ import 'package:dosman_ujian/config/app_config.dart';
 import 'package:dosman_ujian/screens/blocked_screen.dart';
 import 'package:dosman_ujian/screens/course_list_screen.dart';
 import 'package:dosman_ujian/screens/device_blocked_screen.dart';
+import 'package:dosman_ujian/screens/offline_quiz_screen.dart';
+import 'package:dosman_ujian/screens/quiz_list_screen.dart';
 import 'package:dosman_ujian/services/api_service.dart';
 import 'package:dosman_ujian/services/auth_service.dart';
 import 'package:dosman_ujian/services/exam_service.dart';
@@ -165,6 +167,7 @@ void main() {
     for (final f in tempAppDir.listSync()) {
       f.deleteSync(recursive: true);
     }
+    OfflineQuizScreen.testResumeRouteBuilder = null;
     KioskController.instance.resetForTesting();
     ApiService.resetServerClockForTesting();
     clearPlatformMocks();
@@ -1401,11 +1404,15 @@ void main() {
       );
     });
 
-    testWidgets('CourseListScreen shows only Lanjutkan (without Kirim or Kode Proktor) when inProgress time still remains', (tester) async {
+    testWidgets('CourseListScreen auto-resumes directly into active inProgress quiz when time still remains', (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+
+      OfflineQuizScreen.testResumeRouteBuilder = (pkg) => MaterialPageRoute(
+            builder: (_) => Scaffold(body: Text('AUTO_RESUMED_QUIZ_${pkg.quizId}')),
+          );
 
       final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       await tester.runAsync(() async {
@@ -1428,21 +1435,9 @@ void main() {
         }
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(find.text('Ujian Sedang Berlangsung'), findsOneWidget);
-        expect(find.text('Lanjutkan'), findsAtLeastNWidgets(2));
-        expect(find.text('Lanjutkan & Kirim'), findsNothing);
-        expect(find.text('Kirim Jawaban'), findsNothing);
-        expect(find.text('Kirim Langsung'), findsNothing);
-        expect(find.text('Kode Proktor'), findsNothing);
-        expect(find.text('Kirim Kode Proktor'), findsNothing);
-
-        await tester.tap(find.text('Nanti'));
-        for (int i = 0; i < 6; i++) {
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-
-        expect(find.text('Lanjutkan'), findsOneWidget);
-        expect(find.text('Kirim Kode Proktor'), findsNothing);
+        expect(find.text('AUTO_RESUMED_QUIZ_301'), findsOneWidget);
+        expect(find.text('Ujian Sedang Berlangsung'), findsNothing);
+        expect(find.text('Nanti'), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump();
@@ -1494,6 +1489,293 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await tester.pump();
       }, () => _NonClosingHttpClient(mock));
+    });
+  });
+
+  group('Grup 12: Anti-Cheat Auto-Resume Kuis Aktif Setelah Unblock & Blokir 2 Kuis Sekaligus', () {
+    OfflineQuizPackage buildActivePkg({
+      required int quizId,
+      required int endTimeEpochSec,
+      String quizName = 'SAS MATEMATIKA',
+    }) {
+      return OfflineQuizPackage(
+        quizId: quizId,
+        courseId: 10,
+        attemptId: 9100 + quizId,
+        userId: 2003,
+        quizName: quizName,
+        endTimeEpochSec: endTimeEpochSec,
+        submissionStatus: OfflineSubmissionStatus.inProgress,
+        questions: [
+          OfflineQuestion(
+            slot: 1,
+            number: 1,
+            type: 'multichoice',
+            questionHtml: '<p>Soal 1</p>',
+            answerFieldName: 'q100:1_answer',
+            sequenceCheckName: 'q100:1_:sequencecheck',
+            sequenceCheckValue: '1',
+            options: const [
+              OfflineOption(value: '0', labelLetter: 'A', html: '<p>A</p>'),
+              OfflineOption(value: '1', labelLetter: 'B', html: '<p>B</p>'),
+            ],
+            selectedValue: '0',
+          ),
+        ],
+      );
+    }
+
+    testWidgets('BlockedScreen unblocks directly into active inProgress quiz instead of /courses dashboard', (tester) async {
+      OfflineQuizScreen.testResumeRouteBuilder = (pkg) => MaterialPageRoute(
+            builder: (_) => Scaffold(body: Text('AUTO_RESUMED_QUIZ_${pkg.quizId}')),
+          );
+
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await tester.runAsync(() async {
+        await OfflineQuizService.savePackage(
+          buildActivePkg(quizId: 401, endTimeEpochSec: nowSec + 1800),
+        );
+      });
+
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/check_blocked.php')) {
+          return http.Response(json.encode({'blocked': false, 'reason': ''}), 200);
+        }
+        if (req.url.path.endsWith('/webservice/rest/server.php')) {
+          return http.Response(json.encode({'userid': 2003, 'fullname': 'Siswa Uji'}), 200);
+        }
+        if (req.url.path.endsWith('/app_ping.php')) {
+          return http.Response(json.encode({'success': true, 'lock_status': 1}), 200);
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            routes: {
+              '/': (_) => const BlockedScreen(userId: 2003, reason: 'Lepas pin saat kuis'),
+              '/courses': (_) => const Scaffold(body: Text('DASHBOARD_SHOULD_NOT_OPEN')),
+              '/login': (_) => const Scaffold(body: Text('LOGIN_SHOULD_NOT_OPEN')),
+            },
+          ),
+        );
+
+        await tester.tap(find.text('Cek Status Lagi'));
+        for (int i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.text('AUTO_RESUMED_QUIZ_401'), findsOneWidget);
+        expect(find.text('DASHBOARD_SHOULD_NOT_OPEN'), findsNothing);
+        expect(find.text('LOGIN_SHOULD_NOT_OPEN'), findsNothing);
+      }, () => _NonClosingHttpClient(mock));
+    });
+
+    testWidgets('DeviceBlockedScreen unblocks directly into active inProgress quiz instead of /courses dashboard', (tester) async {
+      OfflineQuizScreen.testResumeRouteBuilder = (pkg) => MaterialPageRoute(
+            builder: (_) => Scaffold(body: Text('AUTO_RESUMED_QUIZ_${pkg.quizId}')),
+          );
+
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await tester.runAsync(() async {
+        await OfflineQuizService.savePackage(
+          buildActivePkg(quizId: 402, endTimeEpochSec: nowSec + 1800),
+        );
+      });
+
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/check_device.php')) {
+          return http.Response(json.encode({'blocked': false, 'reason': '', 'blocked_at': 0}), 200);
+        }
+        if (req.url.path.endsWith('/webservice/rest/server.php')) {
+          return http.Response(json.encode({'userid': 2003, 'fullname': 'Siswa Uji'}), 200);
+        }
+        if (req.url.path.endsWith('/app_ping.php')) {
+          return http.Response(json.encode({'success': true, 'lock_status': 1}), 200);
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            routes: {
+              '/': (_) => const DeviceBlockedScreen(reason: 'Perangkat diblokir sementara'),
+              '/courses': (_) => const Scaffold(body: Text('DASHBOARD_SHOULD_NOT_OPEN')),
+              '/login': (_) => const Scaffold(body: Text('LOGIN_SHOULD_NOT_OPEN')),
+            },
+          ),
+        );
+        await tester.pump();
+
+        await tester.tap(find.text('Muat Ulang'));
+        for (int i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.text('AUTO_RESUMED_QUIZ_402'), findsOneWidget);
+        expect(find.text('DASHBOARD_SHOULD_NOT_OPEN'), findsNothing);
+      }, () => _NonClosingHttpClient(mock));
+    });
+
+    testWidgets('QuizListScreen blocks opening a second quiz while another quiz is inProgress and resumes the active quiz', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      OfflineQuizScreen.testResumeRouteBuilder = (pkg) => MaterialPageRoute(
+            builder: (_) => Scaffold(body: Text('AUTO_RESUMED_QUIZ_${pkg.quizId}')),
+          );
+
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await tester.runAsync(() async {
+        await OfflineQuizService.savePackage(
+          buildActivePkg(
+            quizId: 401,
+            endTimeEpochSec: nowSec + 1800,
+            quizName: 'SAS MATEMATIKA WAJIB',
+          ),
+        );
+      });
+
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/webservice/rest/server.php')) {
+          final bodyMap = req.method == 'POST'
+              ? Uri.splitQueryString(req.body)
+              : req.url.queryParameters;
+          final fn = bodyMap['wsfunction'] ?? '';
+          if (fn == 'mod_quiz_get_quizzes_by_courses') {
+            return http.Response(
+              json.encode({
+                'quizzes': [
+                  {
+                    'id': 401,
+                    'coursemodule': 1001,
+                    'course': 10,
+                    'name': 'SAS MATEMATIKA WAJIB',
+                    'intro': '',
+                    'timeopen': nowSec - 600,
+                    'timeclose': nowSec + 1800,
+                    'timelimit': 3600,
+                    'attempts': 1,
+                    'gradepass': 0,
+                    'grade': 100,
+                    'visible': 1,
+                  },
+                  {
+                    'id': 405,
+                    'coursemodule': 1002,
+                    'course': 10,
+                    'name': 'SAS FISIKA LANJUT',
+                    'intro': '',
+                    'timeopen': nowSec - 600,
+                    'timeclose': nowSec + 3600,
+                    'timelimit': 3600,
+                    'attempts': 1,
+                    'gradepass': 0,
+                    'grade': 100,
+                    'visible': 1,
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          if (fn == 'mod_quiz_get_user_attempts') {
+            return http.Response(json.encode({'attempts': []}), 200);
+          }
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: QuizListScreen(courseId: 10, courseName: 'MIPA'),
+          ),
+        );
+        for (int i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        }
+
+        await tester.ensureVisible(find.text('SAS FISIKA LANJUT'));
+        await tester.tap(find.text('SAS FISIKA LANJUT'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Selesaikan Ujian Aktif Terlebih Dahulu'), findsOneWidget);
+        expect(find.text('Lanjutkan Ujian Aktif'), findsOneWidget);
+
+        await tester.tap(find.text('Lanjutkan Ujian Aktif'));
+        for (int i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        }
+
+        expect(find.text('AUTO_RESUMED_QUIZ_401'), findsOneWidget);
+      }, () => _NonClosingHttpClient(mock));
+    });
+
+    test('downloadQuizPackage archives stale local inProgress package when server attempt is already finished (prevents redirect loop)', () async {
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await OfflineQuizService.savePackage(
+        buildActivePkg(quizId: 409, endTimeEpochSec: nowSec + 1800),
+      );
+      expect(await OfflineQuizService.findActiveInProgressPackage(2003), isNotNull);
+
+      final mock = MockClient((req) async {
+        final bodyMap = req.method == 'POST'
+            ? Uri.splitQueryString(req.body)
+            : req.url.queryParameters;
+        final fn = bodyMap['wsfunction'] ?? '';
+        if (fn == 'mod_quiz_get_user_attempts') {
+          return http.Response(
+            json.encode({
+              'attempts': [
+                {'id': 9509, 'quiz': 409, 'userid': 2003, 'state': 'finished'},
+              ],
+            }),
+            200,
+          );
+        }
+        if (fn == 'mod_quiz_get_attempt_summary') {
+          return http.Response(
+            json.encode({
+              'questions': [
+                {'slot': 1, 'status': 'Complete', 'state': 'complete', 'html': 'Answered'},
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await expectLater(
+          () => OfflineQuizService.downloadQuizPackage(
+            quizId: 409,
+            courseId: 10,
+            userId: 2003,
+            quizName: 'SAS MATEMATIKA',
+            timeLimitSec: 3600,
+            timeCloseEpochSec: nowSec + 1800,
+          ),
+          throwsA(isA<ApiException>()),
+        );
+      }, () => _NonClosingHttpClient(mock));
+
+      // Paket tidak boleh lagi berstatus inProgress agar tidak terjadi redirect loop
+      expect(await OfflineQuizService.findActiveInProgressPackage(2003), isNull);
+      final updated = await OfflineQuizService.loadSavedPackage(userId: 2003, quizId: 409);
+      expect(updated, isNotNull);
+      expect(updated!.submissionStatus, isNot(OfflineSubmissionStatus.inProgress));
     });
   });
 }

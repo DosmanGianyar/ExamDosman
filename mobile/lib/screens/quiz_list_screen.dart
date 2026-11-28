@@ -8,10 +8,12 @@ import '../models/quiz.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/kiosk_controller.dart';
+import '../services/offline_quiz_service.dart';
 import '../theme/exam_theme.dart';
 import '../widgets/quiz_card.dart';
 import 'exam_ready_screen.dart';
 import 'login_screen.dart';
+import 'offline_quiz_screen.dart';
 
 class QuizListScreen extends StatefulWidget {
   final int    courseId;
@@ -144,7 +146,7 @@ class _QuizListScreenState extends State<QuizListScreen> {
 
   // ─── Navigate ke ExamReady ────────────────────────────────────────────────────
 
-  void _openQuiz(Quiz quiz) {
+  Future<void> _openQuiz(Quiz quiz) async {
     if (!quiz.isOpen) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -157,6 +159,61 @@ class _QuizListScreenState extends State<QuizListScreen> {
       return;
     }
 
+    final userId = await AuthService.getUserId();
+    final activePkg = await OfflineQuizService.findActiveInProgressPackage(userId);
+    if (!mounted) return;
+
+    if (activePkg != null) {
+      if (activePkg.quizId == quiz.id) {
+        Navigator.of(context).pushAndRemoveUntil(
+          OfflineQuizScreen.routeForPackage(activePkg, fallbackUserId: userId),
+          (route) => false,
+        );
+        return;
+      }
+      await _showActiveQuizBlockedDialog(
+        activeQuizName: activePkg.quizName,
+        onContinue: () {
+          Navigator.of(context).pushAndRemoveUntil(
+            OfflineQuizScreen.routeForPackage(activePkg, fallbackUserId: userId),
+            (route) => false,
+          );
+        },
+      );
+      return;
+    }
+
+    // Fallback server stats: jika siswa punya kuis lain yang masih inprogress di server
+    for (final otherQuiz in _quizzes) {
+      if (otherQuiz.id == quiz.id) continue;
+      if ((_quizStats[otherQuiz.id]?.inProgress ?? 0) > 0) {
+        final localPkg = await OfflineQuizService.loadSavedPackage(
+          userId: userId,
+          quizId: otherQuiz.id,
+        );
+        if (!mounted) return;
+        if (localPkg?.isLocked != true) {
+          await _showActiveQuizBlockedDialog(
+            activeQuizName: otherQuiz.name,
+            onContinue: () {
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                  builder: (_) => OfflineQuizScreen(
+                    quiz: otherQuiz,
+                    courseId: widget.courseId,
+                    userId: userId,
+                  ),
+                ),
+                (route) => false,
+              );
+            },
+          );
+          return;
+        }
+      }
+    }
+
+    if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ExamReadyScreen(
@@ -165,6 +222,56 @@ class _QuizListScreenState extends State<QuizListScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _showActiveQuizBlockedDialog({
+    required String activeQuizName,
+    required VoidCallback onContinue,
+  }) async {
+    final goResume = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ExamTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Row(
+          children: [
+            Icon(Icons.lock_clock_rounded, color: ExamTheme.primaryDeep, size: 22),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Selesaikan Ujian Aktif Terlebih Dahulu',
+                style: TextStyle(
+                  color: ExamTheme.darkerText,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Anda sedang mengerjakan "$activeQuizName". '
+          'Siswa tidak diizinkan membuka atau mengerjakan dua ujian sekaligus.\n\n'
+          'Selesaikan ujian yang sedang berlangsung terlebih dahulu.',
+          style: const TextStyle(color: ExamTheme.darkText, fontSize: 13, height: 1.5),
+        ),
+        actions: [
+          ElevatedButton.icon(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ExamTheme.primaryDeep,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.play_arrow_rounded, size: 18),
+            label: const Text('Lanjutkan Ujian Aktif'),
+          ),
+        ],
+      ),
+    );
+    if (goResume == true && mounted) {
+      onContinue();
+    }
   }
 
   // ─── Build ────────────────────────────────────────────────────────────────────

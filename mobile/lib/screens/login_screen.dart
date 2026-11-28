@@ -15,6 +15,7 @@ import '../theme/exam_theme.dart';
 import '../utils/app_version.dart';
 
 import 'device_blocked_screen.dart';
+import 'offline_quiz_screen.dart';
 import '../widgets/qr_login_scanner_dialog.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -162,7 +163,7 @@ class _LoginScreenState extends State<LoginScreen>
 
       ExamService.pingAppLogin(); // daftarkan ke dashboard segera
       if (!mounted) return;
-      Navigator.of(context).pushNamedAndRemoveUntil('/courses', (route) => false);
+      await OfflineQuizScreen.navigateAfterAuth(context);
     } on TokenExpiredException catch (e) {
       _showError(e.message);
     } on ApiException catch (e) {

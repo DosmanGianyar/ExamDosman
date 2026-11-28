@@ -38,6 +38,58 @@ class OfflineQuizScreen extends StatefulWidget {
     this.discardSavedAnswers = false,
   });
 
+  @visibleForTesting
+  static Route<void> Function(OfflineQuizPackage pkg)? testResumeRouteBuilder;
+
+  static Route<void> routeForPackage(
+    OfflineQuizPackage pkg, {
+    int? fallbackUserId,
+  }) {
+    if (testResumeRouteBuilder != null) {
+      return testResumeRouteBuilder!(pkg);
+    }
+    final effectiveId = pkg.userId > 0 ? pkg.userId : (fallbackUserId ?? 0);
+    return MaterialPageRoute<void>(
+      builder: (_) => OfflineQuizScreen(
+        quiz: OfflineQuizService.buildResumeQuizFromPackage(pkg),
+        courseId: pkg.courseId,
+        userId: effectiveId,
+      ),
+    );
+  }
+
+  /// Navigasi terpusat setelah login / unblock / splash.
+  /// Jika ada kuis lokal yang sedang aktif dikerjakan (`inProgress` & belum habis waktu),
+  /// langsung bawa siswa ke layar kuis agar `inExamMode` & pin/Guided Access langsung aktif
+  /// (menutup celah kecurangan lepas pin di dashboard).
+  static Future<void> navigateAfterAuth(
+    BuildContext context, {
+    int? userId,
+    bool replaceAll = true,
+  }) async {
+    final effectiveId = (userId != null && userId > 0)
+        ? userId
+        : await AuthService.getUserId();
+    if (effectiveId > 0) {
+      final activePkg =
+          await OfflineQuizService.findActiveInProgressPackage(effectiveId);
+      if (!context.mounted) return;
+      if (activePkg != null) {
+        Navigator.of(context).pushAndRemoveUntil(
+          routeForPackage(activePkg, fallbackUserId: effectiveId),
+          (route) => false,
+        );
+        return;
+      }
+    }
+    if (!context.mounted) return;
+    if (replaceAll) {
+      Navigator.of(context).pushNamedAndRemoveUntil('/courses', (route) => false);
+    } else {
+      Navigator.of(context).pushReplacementNamed('/courses');
+    }
+  }
+
   @override
   State<OfflineQuizScreen> createState() => _OfflineQuizScreenState();
 }
@@ -123,6 +175,14 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
 
   bool get _isLockedWaitingSubmit =>
       _waitingSignalToSubmit && (_package?.isLocked == true);
+
+  void _exitToDashboard() {
+    if (!mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      '/courses',
+      (route) => false,
+    );
+  }
 
   void _enterLockedSubmitSafeMode() {
     _blockTimer?.cancel();
@@ -1130,7 +1190,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     }
 
     if (mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst || route.settings.name == '/courses');
+      _exitToDashboard();
     }
   }
 
@@ -2103,7 +2163,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
               ),
               const SizedBox(height: 8),
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: _exitToDashboard,
                 child: const Text(
                   'Kembali',
                   style: TextStyle(color: ExamTheme.lightText),
@@ -2273,11 +2333,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                                   if (rescued && mounted) {
                                     _submitRetryTimer?.cancel();
                                     _countdownTimer?.cancel();
-                                    Navigator.of(context).popUntil(
-                                      (route) =>
-                                          route.isFirst ||
-                                          route.settings.name == '/courses',
-                                    );
+                                    _exitToDashboard();
                                   }
                                 },
                           style: OutlinedButton.styleFrom(
@@ -2344,11 +2400,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
                                 );
                                 if (confirmLater == true && mounted) {
                                   _submitRetryTimer?.cancel();
-                                  Navigator.of(context).popUntil(
-                                    (route) =>
-                                        route.isFirst ||
-                                        route.settings.name == '/courses',
-                                  );
+                                  _exitToDashboard();
                                 }
                               },
                         child: const Text(

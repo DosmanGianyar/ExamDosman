@@ -1,7 +1,7 @@
 name: dosman_ujian
 description: Aplikasi Ujian Online Anti-Kecurangan - SMAN 1 GIANYAR, Bali
 publish_to: 'none'
-version: 2.9.3+164
+version: 2.9.4+165
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

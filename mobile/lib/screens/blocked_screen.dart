@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/exam_service.dart';
 import '../theme/exam_theme.dart';
+import 'offline_quiz_screen.dart';
 
 class BlockedScreen extends StatefulWidget {
   const BlockedScreen({
@@ -71,9 +72,9 @@ class _BlockedScreenState extends State<BlockedScreen> {
 
         if (recovery == SessionRecoveryOutcome.restored) {
           ExamService.pingAppLogin().ignore();
-          Navigator.of(context).pushNamedAndRemoveUntil(
-            '/courses',
-            (route) => false,
+          await OfflineQuizScreen.navigateAfterAuth(
+            context,
+            userId: widget.userId,
           );
           return;
         }

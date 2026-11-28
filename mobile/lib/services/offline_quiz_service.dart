@@ -11,8 +11,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
+import '../models/quiz.dart';
 import 'api_service.dart';
 import 'auth_service.dart';
+import 'exam_service.dart';
 
 enum SubmitErrorAction {
   alreadyFinished,
@@ -286,8 +288,8 @@ class OfflineQuizService {
   }) async {
     try {
       final f = await _packageFile(userId, quizId);
-      if (!await f.exists()) return null;
-      final raw = await f.readAsString();
+      if (!f.existsSync()) return null;
+      final raw = f.readAsStringSync();
       if (raw.trim().isEmpty) return null;
       final pkg = OfflineQuizPackage.fromJson(
         json.decode(raw) as Map<String, dynamic>,
@@ -315,7 +317,7 @@ class OfflineQuizService {
   static Future<void> savePackage(OfflineQuizPackage pkg) async {
     try {
       final f = await _packageFile(pkg.userId, pkg.quizId);
-      await f.writeAsString(json.encode(pkg.toJson()));
+      f.writeAsStringSync(json.encode(pkg.toJson()));
       await saveAnswersState(pkg);
     } catch (_) {}
   }
@@ -443,7 +445,7 @@ class OfflineQuizService {
   }) async {
     try {
       final f = await _packageFile(userId, quizId);
-      if (await f.exists()) await f.delete();
+      if (f.existsSync()) f.deleteSync();
       await _storage.delete(key: _answersKey(userId, quizId));
     } catch (_) {}
   }
@@ -456,7 +458,8 @@ class OfflineQuizService {
       final prefix = 'dosman_offline_pkg_${userId}_';
       final baseDir = await _getStorageDir();
       final dir = Directory(baseDir);
-      await for (final entity in dir.list()) {
+      if (!dir.existsSync()) return result;
+      for (final entity in dir.listSync()) {
         if (entity is! File) continue;
         final name = entity.uri.pathSegments.last;
         if (!name.startsWith(prefix) || !name.endsWith('.json')) continue;
@@ -538,6 +541,46 @@ class OfflineQuizService {
       if ((a['state'] as String? ?? '').toLowerCase() == 'inprogress') {
         activeAttempt = a;
         break;
+      }
+    }
+
+    // Cegah infinite redirect loop: jika paket lokal masih berstatus inProgress
+    // tetapi di server Moodle attempt yang sama sudah selesai / overdue / abandoned,
+    // sinkronkan status paket lokal agar tidak terus diarahkan ulang sebagai kuis aktif.
+    if (activeAttempt == null && !discardExistingSavedAnswers) {
+      final staleExisting = await loadSavedPackage(userId: userId, quizId: quizId);
+      if (staleExisting != null &&
+          staleExisting.submissionStatus == OfflineSubmissionStatus.inProgress &&
+          staleExisting.attemptId > 0) {
+        Map<String, dynamic>? matchingServerAttempt;
+        for (final a in attempts) {
+          if ((a['id'] as num?)?.toInt() == staleExisting.attemptId) {
+            matchingServerAttempt = a;
+            break;
+          }
+        }
+        final serverState =
+            (matchingServerAttempt?['state'] as String? ?? '').toLowerCase();
+        if (serverState == 'finished') {
+          final verify = await ExamService.verifyAttemptSaved(
+            attemptId: staleExisting.attemptId,
+          );
+          final isMismatch = isServerSaveMismatch(
+            localAnswered: staleExisting.answeredCount,
+            verifyReachable: verify.reachable,
+            serverAnsweredSlots: verify.answeredSlots,
+          );
+          await archiveSubmittedPackage(
+            staleExisting,
+            serverVerifiedOk: !isMismatch,
+            serverConfirmedAnswered: verify.reachable ? verify.answeredSlots : null,
+          );
+          throw ApiException('Sesi ujian ini sudah selesai di server.');
+        } else if (serverState == 'overdue' || serverState == 'abandoned') {
+          final locked = await lockPackageForSubmission(staleExisting);
+          onProgress?.call('Menyiapkan pengiriman jawaban terkunci...', 1.0);
+          return locked;
+        }
       }
     }
 
@@ -843,6 +886,44 @@ class OfflineQuizService {
           nowServerEpochSec: effectiveNow,
         ) <=
         0;
+  }
+
+  /// Cari paket ujian milik [userId] yang saat ini masih aktif dikerjakan
+  /// (`inProgress` dan batas waktu ujiannya belum habis).
+  static Future<OfflineQuizPackage?> findActiveInProgressPackage(
+    int userId, {
+    int? nowServerEpochSec,
+  }) async {
+    if (userId <= 0) return null;
+    final all = await findAllSavedPackages(userId);
+    final active = all
+        .where(
+          (pkg) =>
+              pkg.submissionStatus == OfflineSubmissionStatus.inProgress &&
+              !isPackageTimeExpired(pkg, nowServerEpochSec: nowServerEpochSec),
+        )
+        .toList();
+    if (active.isEmpty) return null;
+    active.sort((a, b) => b.attemptId.compareTo(a.attemptId));
+    return active.first;
+  }
+
+  /// Bangun objek [Quiz] minimal untuk melanjutkan paket ujian yang masih aktif.
+  static Quiz buildResumeQuizFromPackage(OfflineQuizPackage pkg) {
+    return Quiz(
+      id: pkg.quizId,
+      coursemodule: 0,
+      course: pkg.courseId,
+      name: pkg.quizName,
+      intro: '',
+      timeopen: 0,
+      timeclose: pkg.endTimeEpochSec,
+      timelimit: 0,
+      attempts: 1,
+      gradepass: 0,
+      grade: 100,
+      visible: true,
+    );
   }
 
   /// Hitung dua ambang waktu silent autosave (~5 menit & ~1 menit sebelum berakhir)

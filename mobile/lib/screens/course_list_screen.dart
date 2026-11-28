@@ -38,6 +38,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
   int          _userId      = 0;
   final Map<int, ({int finished, int inProgress})> _courseStats = {};
   List<OfflineQuizPackage> _unsentPackages = [];
+  bool _autoResumingActiveQuiz = false;
 
   final _searchCtrl = TextEditingController();
   Timer? _pingTimer;
@@ -115,6 +116,19 @@ class _CourseListScreenState extends State<CourseListScreen> {
       });
     }
     _fetchUserDepartmentIfNeeded(userId);
+    if (userId > 0) {
+      final activePkg =
+          await OfflineQuizService.findActiveInProgressPackage(userId);
+      if (!mounted) return;
+      if (activePkg != null) {
+        _autoResumingActiveQuiz = true;
+        Navigator.of(context).pushAndRemoveUntil(
+          OfflineQuizScreen.routeForPackage(activePkg, fallbackUserId: userId),
+          (route) => false,
+        );
+        return;
+      }
+    }
     await KioskController.instance.lock(userId: userId);
     await _loadCourses();
     await _checkPendingOfflineSubmissions(userId);
@@ -183,9 +197,26 @@ class _CourseListScreenState extends State<CourseListScreen> {
   }
 
   Future<void> _checkPendingOfflineSubmissions(int userId) async {
-    if (!mounted || userId <= 0) return;
+    if (!mounted || userId <= 0 || _autoResumingActiveQuiz) return;
     final unsent = await OfflineQuizService.findUnsentPackages(userId);
-    if (!mounted) return;
+    if (!mounted || _autoResumingActiveQuiz) return;
+
+    // Jika masih ada paket inProgress yang waktunya belum habis, langsung lanjutkan ke layar kuis.
+    final activeIdx = unsent.indexWhere(
+      (p) =>
+          p.submissionStatus == OfflineSubmissionStatus.inProgress &&
+          !OfflineQuizService.isPackageTimeExpired(p),
+    );
+    if (activeIdx != -1) {
+      final activePkg = unsent[activeIdx];
+      _autoResumingActiveQuiz = true;
+      Navigator.of(context).pushAndRemoveUntil(
+        OfflineQuizScreen.routeForPackage(activePkg, fallbackUserId: userId),
+        (route) => false,
+      );
+      return;
+    }
+
     setState(() => _unsentPackages = unsent);
     if (unsent.isEmpty) return;
 
@@ -456,8 +487,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
       const daySec = 86400;
 
       final relevantQuizzes = <({int quizId, int courseId})>[];
+      final quizById = <int, Map<String, dynamic>>{};
       final statsByCourse = <int, ({int finished, int inProgress})>{};
       final checkedCourseIds = <int>{};
+      Quiz? serverActiveQuiz;
 
       for (final q in rawQuizzes) {
         final visible = q['visible'] == 1 || q['visible'] == true;
@@ -472,6 +505,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
         final closeRecentOrOpen = timeClose == 0 || nowSec <= (timeClose + daySec);
         if (openOk && closeRecentOrOpen) {
           relevantQuizzes.add((quizId: qid, courseId: cid));
+          quizById[qid] = q;
         }
       }
 
@@ -493,6 +527,42 @@ class _CourseListScreenState extends State<CourseListScreen> {
                   fin++;
                 } else if (st == 'inprogress') {
                   inp++;
+                  if (serverActiveQuiz == null) {
+                    final quizMap = quizById[item.quizId];
+                    if (quizMap != null) {
+                      final timeStart = (a['timestart'] as num?)?.toInt() ?? 0;
+                      final timeLimit = (quizMap['timelimit'] as num?)?.toInt() ?? 0;
+                      final timeClose = (quizMap['timeclose'] as num?)?.toInt() ?? 0;
+                      int endEpoch = 0;
+                      if (timeStart > 0 && timeLimit > 0) {
+                        final limitEnd = timeStart + timeLimit;
+                        endEpoch = (timeClose > 0 && timeClose < limitEnd)
+                            ? timeClose
+                            : limitEnd;
+                      } else if (timeClose > 0) {
+                        endEpoch = timeClose;
+                      }
+                      final nowServer = ApiService.hasServerClockSync
+                          ? ApiService.serverNowEpochSec
+                          : nowSec;
+                      final aliveOnServer = endEpoch == 0 ||
+                          OfflineQuizService.computeEffectiveRemainingSec(
+                                endTimeEpochSec: endEpoch,
+                                nowServerEpochSec: nowServer,
+                              ) >
+                              0;
+                      if (aliveOnServer) {
+                        final localPkg =
+                            await OfflineQuizService.loadSavedPackage(
+                          userId: userId,
+                          quizId: item.quizId,
+                        );
+                        if (localPkg?.isLocked != true) {
+                          serverActiveQuiz ??= Quiz.fromJson(quizMap);
+                        }
+                      }
+                    }
+                  }
                 }
               }
               final prev = statsByCourse[item.courseId] ?? (finished: 0, inProgress: 0);
@@ -504,6 +574,22 @@ class _CourseListScreenState extends State<CourseListScreen> {
           }
         }
         await Future.wait(List.generate(workerCount, (_) => worker()));
+      }
+
+      if (serverActiveQuiz != null && mounted && !_autoResumingActiveQuiz) {
+        _autoResumingActiveQuiz = true;
+        final resumeQuiz = serverActiveQuiz!;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => OfflineQuizScreen(
+              quiz: resumeQuiz,
+              courseId: resumeQuiz.course,
+              userId: userId,
+            ),
+          ),
+          (route) => false,
+        );
+        return;
       }
 
       if (mounted) {

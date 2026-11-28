@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatf
 import 'package:flutter/material.dart';
 import 'blocked_screen.dart';
 import 'dnd_permission_screen.dart';
+import 'offline_quiz_screen.dart';
 import '../services/auth_service.dart';
 import '../services/api_service.dart';
 import '../services/exam_service.dart';
@@ -166,7 +167,12 @@ class _SplashScreenState extends State<SplashScreen>
         return;
       }
     }
-    if (mounted) Navigator.of(context).pushReplacementNamed(route);
+    if (!mounted) return;
+    if (route == '/courses') {
+      await OfflineQuizScreen.navigateAfterAuth(context, replaceAll: true);
+    } else {
+      Navigator.of(context).pushReplacementNamed(route);
+    }
   }
 
   // ─── UI ─────────────────────────────────────────────────────────────────────

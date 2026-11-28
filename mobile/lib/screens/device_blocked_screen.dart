@@ -7,6 +7,7 @@ import '../services/device_service.dart';
 import '../services/exam_service.dart';
 import '../services/kiosk_controller.dart';
 import '../theme/exam_theme.dart';
+import 'offline_quiz_screen.dart';
 
 class DeviceBlockedScreen extends StatefulWidget {
   const DeviceBlockedScreen({
@@ -70,7 +71,7 @@ class _DeviceBlockedScreenState extends State<DeviceBlockedScreen> {
       }
       if (recovery == SessionRecoveryOutcome.restored) {
         ExamService.pingAppLogin().ignore();
-        Navigator.of(context).pushNamedAndRemoveUntil('/courses', (route) => false);
+        await OfflineQuizScreen.navigateAfterAuth(context);
         return;
       }
       Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
