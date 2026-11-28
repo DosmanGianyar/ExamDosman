@@ -40,9 +40,9 @@ workflows:
           flutter packages pub get
       - name: Build signed iOS IPA for TestFlight
         script: |
-          LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 160)
-          if [ -z "$LATEST_BUILD" ] || [ "$LATEST_BUILD" -lt 160 ] 2>/dev/null; then
-            LATEST_BUILD=160
+          LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 165)
+          if [ -z "$LATEST_BUILD" ] || [ "$LATEST_BUILD" -lt 165 ] 2>/dev/null; then
+            LATEST_BUILD=165
           fi
           NEXT_BUILD_NUMBER=$((LATEST_BUILD + 1))
           echo "Previous build number: $LATEST_BUILD"
@@ -83,8 +83,8 @@ workflows:
           flutter packages pub get
       - name: Build Android APK & App Bundle
         script: |
-          flutter build apk --release
           flutter build appbundle --release
+          flutter build apk --release
     artifacts:
       - mobile/build/app/outputs/flutter-apk/*.apk
       - mobile/build/app/outputs/bundle/release/*.aab

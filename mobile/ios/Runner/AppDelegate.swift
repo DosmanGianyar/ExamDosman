@@ -98,6 +98,12 @@ import AVFoundation
             case "checkVirtualEnvironment", "checkClonedApp", "isSplitScreenActive":
                 result(false)
 
+            case "getVirtualEnvironmentDetail":
+                result([
+                    "isVirtual": false,
+                    "detail": ""
+                ])
+
             case "isLockTaskActive", "isGuidedAccessActive", "isScreenPinningEnabled":
                 if self.isReviewerMode {
                     result(true)
