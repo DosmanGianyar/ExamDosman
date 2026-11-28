@@ -28,6 +28,7 @@ class ExamService {
   ExamService._();
 
   static const _kPendingSuspendKey = 'dosman_pending_suspend_userid';
+  static const _kActiveExamMarkerKey = 'dosman_active_exam_lock_marker';
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(),
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
@@ -60,6 +61,52 @@ class ExamService {
         outcome == SuspendAccountOutcome.ignoredByServer) {
       await clearPendingSuspend();
     }
+  }
+
+  /// Tandai secara persisten bahwa siswa sedang mengerjakan kuis aktif.
+  /// Penanda hanya dihapus saat keluar sah (submit/kunci, password proktor, atau unblock resmi).
+  /// Jika app dibuka ulang sementara penanda ini masih ada, menandakan force-close / restart HP.
+  static Future<void> markActiveExamSession({
+    required int userId,
+    required int quizId,
+    required int attemptId,
+  }) async {
+    if (userId <= 0 || quizId <= 0 || KioskController.instance.isReviewer) return;
+    try {
+      await _storage.write(
+        key: _kActiveExamMarkerKey,
+        value: json.encode({
+          'userId': userId,
+          'quizId': quizId,
+          'attemptId': attemptId,
+          'markedAt': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        }),
+      );
+    } catch (_) {}
+  }
+
+  /// Baca penanda sesi ujian aktif persisten, atau `null` jika tidak ada.
+  static Future<Map<String, dynamic>?> getActiveExamSessionMarker() async {
+    try {
+      final raw = await _storage.read(key: _kActiveExamMarkerKey);
+      if (raw == null || raw.trim().isEmpty) return null;
+      final decoded = json.decode(raw);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Hapus penanda sesi ujian aktif (opsional difilter per [onlyUserId]).
+  static Future<void> clearActiveExamSessionMarker({int? onlyUserId}) async {
+    try {
+      if (onlyUserId != null) {
+        final marker = await getActiveExamSessionMarker();
+        final markerUid = (marker?['userId'] as num?)?.toInt() ?? 0;
+        if (markerUid > 0 && markerUid != onlyUserId) return;
+      }
+      await _storage.delete(key: _kActiveExamMarkerKey);
+    } catch (_) {}
   }
 
   /// Pengumuman broadcast aktif dari pengawas/dashboard.

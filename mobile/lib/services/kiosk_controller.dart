@@ -322,6 +322,7 @@ class KioskController {
     }
 
     _notifyViolation(reason);
+    await ExamService.clearActiveExamSessionMarker();
     await AuthService.saveBlockedStatus(true);
     await AuthService.saveSuspendedByAdmin(true);
     await unlock(preserveAlarm: true);
@@ -340,6 +341,45 @@ class KioskController {
       );
     }
     return true;
+  }
+
+  /// Jalankan suspend akun akibat aplikasi ditutup paksa / HP di-restart di tengah kuis aktif.
+  /// Tetap berjalan meski `_inExamMode == false` (karena baru terdeteksi saat app dibuka ulang).
+  Future<SuspendAccountOutcome> suspendForUncleanExamExit({
+    required int userId,
+    required String reason,
+  }) async {
+    if (_isReviewer || userId <= 0) {
+      return SuspendAccountOutcome.ignoredByServer;
+    }
+    final username = (await AuthService.getUsername()).toLowerCase().trim();
+    if (isReviewerUsername(username)) {
+      _isReviewer = true;
+      return SuspendAccountOutcome.ignoredByServer;
+    }
+    SuspendAccountOutcome outcome = SuspendAccountOutcome.suspended;
+    try {
+      final handler =
+          _suspendHandlerOverride ?? ExamService.suspendStudentWithOutcome;
+      outcome = await handler(userId: userId, reason: reason);
+    } catch (_) {
+      outcome = SuspendAccountOutcome.networkOrServerError;
+    }
+    if (outcome == SuspendAccountOutcome.ignoredByServer) {
+      await ExamService.clearPendingSuspend();
+      await ExamService.clearActiveExamSessionMarker();
+      return outcome;
+    }
+    if (outcome == SuspendAccountOutcome.suspended) {
+      await ExamService.clearPendingSuspend();
+    } else {
+      await ExamService.savePendingSuspend(userId);
+    }
+    await ExamService.clearActiveExamSessionMarker();
+    await AuthService.saveBlockedStatus(true);
+    await AuthService.saveSuspendedByAdmin(true);
+    await unlock();
+    return outcome;
   }
 
   /// Daftarkan userId siswa ke native layer agar tersimpan saat terjadi pelanggaran mendadak.

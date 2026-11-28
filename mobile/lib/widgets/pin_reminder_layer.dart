@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 
 import '../config/app_config.dart';
 import '../services/auth_service.dart';
+import '../services/exam_service.dart';
 import '../services/kiosk_controller.dart';
 import '../theme/exam_theme.dart';
 import 'exit_password_dialog.dart';
@@ -269,6 +270,7 @@ class _PinReminderLayerState extends State<PinReminderLayer>
         }
       }
 
+      await ExamService.clearActiveExamSessionMarker();
       await _kiosk.unlock();
       await AuthService.logout();
       _kiosk.rootNavigatorKey?.currentState?.pushNamedAndRemoveUntil(

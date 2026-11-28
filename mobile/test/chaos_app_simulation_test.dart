@@ -1778,4 +1778,252 @@ void main() {
       expect(updated!.submissionStatus, isNot(OfflineSubmissionStatus.inProgress));
     });
   });
+
+  group('Grup 13: Auto-Suspend Saat Restart HP / Force-Close di Tengah Kuis Aktif', () {
+    OfflineQuizPackage buildExamPkg({
+      required int quizId,
+      required int endTimeEpochSec,
+      OfflineSubmissionStatus status = OfflineSubmissionStatus.inProgress,
+    }) {
+      return OfflineQuizPackage(
+        quizId: quizId,
+        courseId: 10,
+        attemptId: 9600 + quizId,
+        userId: 2003,
+        quizName: 'SAS BAHASA INGGRIS',
+        endTimeEpochSec: endTimeEpochSec,
+        submissionStatus: status,
+        questions: [
+          OfflineQuestion(
+            slot: 1,
+            number: 1,
+            type: 'multichoice',
+            questionHtml: '<p>Soal 1</p>',
+            answerFieldName: 'q100:1_answer',
+            sequenceCheckName: 'q100:1_:sequencecheck',
+            sequenceCheckValue: '1',
+            options: const [
+              OfflineOption(value: '0', labelLetter: 'A', html: '<p>A</p>'),
+              OfflineOption(value: '1', labelLetter: 'B', html: '<p>B</p>'),
+            ],
+            selectedValue: '0',
+          ),
+        ],
+      );
+    }
+
+    testWidgets('force-close / restart while active inProgress quiz triggers suspend, shows BlockedScreen, then resumes active quiz after proctor unblocks', (tester) async {
+      OfflineQuizScreen.testResumeRouteBuilder = (pkg) => MaterialPageRoute(
+            builder: (_) => Scaffold(body: Text('AUTO_RESUMED_QUIZ_${pkg.quizId}')),
+          );
+
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await OfflineQuizService.savePackage(
+        buildExamPkg(quizId: 501, endTimeEpochSec: nowSec + 1800),
+      );
+      await ExamService.markActiveExamSession(
+        userId: 2003,
+        quizId: 501,
+        attemptId: 10101,
+      );
+
+      var suspendCalled = false;
+      var serverBlocked = true;
+      String capturedReason = '';
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/suspend_student.php')) {
+          suspendCalled = true;
+          final body = json.decode(req.body) as Map<String, dynamic>;
+          capturedReason = body['reason'] as String? ?? '';
+          return http.Response(json.encode({'success': true}), 200);
+        }
+        if (req.url.path.endsWith('/check_blocked.php')) {
+          return http.Response(
+            json.encode({
+              'blocked': serverBlocked,
+              'reason': serverBlocked ? 'Diblokir karena tutup paksa' : '',
+            }),
+            200,
+          );
+        }
+        if (req.url.path.endsWith('/webservice/rest/server.php')) {
+          return http.Response(json.encode({'userid': 2003, 'fullname': 'Siswa Uji'}), 200);
+        }
+        if (req.url.path.endsWith('/app_ping.php')) {
+          return http.Response(json.encode({'success': true, 'lock_status': 1}), 200);
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            routes: {
+              '/': (ctx) => Scaffold(
+                    body: ElevatedButton(
+                      onPressed: () => OfflineQuizScreen.navigateAfterAuth(ctx, userId: 2003),
+                      child: const Text('REOPEN_APP'),
+                    ),
+                  ),
+              '/courses': (_) => const Scaffold(body: Text('COURSES_SHOULD_NOT_OPEN')),
+            },
+          ),
+        );
+
+        await tester.tap(find.text('REOPEN_APP'));
+        await tester.pumpAndSettle();
+
+        expect(suspendCalled, isTrue);
+        expect(capturedReason, contains('me-restart'));
+        expect(find.text('Akun Diblokir'), findsOneWidget);
+        expect(find.textContaining('ditutup paksa atau perangkat di-restart'), findsOneWidget);
+        expect(await ExamService.getActiveExamSessionMarker(), isNull);
+        expect(find.text('COURSES_SHOULD_NOT_OPEN'), findsNothing);
+
+        // Proktor melepas blokir -> siswa langsung kembali ke kuis aktif 501 (tidak terkena suspend ulang)
+        serverBlocked = false;
+        await tester.tap(find.text('Cek Status Lagi'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('AUTO_RESUMED_QUIZ_501'), findsOneWidget);
+        expect(find.text('COURSES_SHOULD_NOT_OPEN'), findsNothing);
+      }, () => _NonClosingHttpClient(mock));
+    });
+
+    testWidgets('force-close / restart while offline saves pending suspend and locks student on BlockedScreen', (tester) async {
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await OfflineQuizService.savePackage(
+        buildExamPkg(quizId: 502, endTimeEpochSec: nowSec + 1800),
+      );
+      await ExamService.markActiveExamSession(
+        userId: 2003,
+        quizId: 502,
+        attemptId: 10102,
+      );
+
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/suspend_student.php')) {
+          throw const SocketException('Offline after reboot');
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            routes: {
+              '/': (ctx) => Scaffold(
+                    body: ElevatedButton(
+                      onPressed: () => OfflineQuizScreen.navigateAfterAuth(ctx, userId: 2003),
+                      child: const Text('REOPEN_OFFLINE'),
+                    ),
+                  ),
+              '/courses': (_) => const Scaffold(body: Text('COURSES_SHOULD_NOT_OPEN')),
+            },
+          ),
+        );
+
+        await tester.tap(find.text('REOPEN_OFFLINE'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Akun Diblokir'), findsOneWidget);
+        expect(storage['dosman_pending_suspend_userid'], '2003');
+        expect(await ExamService.getActiveExamSessionMarker(), isNull);
+      }, () => _NonClosingHttpClient(mock));
+    });
+
+    testWidgets('does not false-positive suspend if quiz time expired or package already lockedPending', (tester) async {
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await OfflineQuizService.savePackage(
+        buildExamPkg(quizId: 503, endTimeEpochSec: nowSec - 60),
+      );
+      await ExamService.markActiveExamSession(
+        userId: 2003,
+        quizId: 503,
+        attemptId: 10103,
+      );
+
+      var suspendCalled = false;
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/suspend_student.php')) {
+          suspendCalled = true;
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            routes: {
+              '/': (ctx) => Scaffold(
+                    body: ElevatedButton(
+                      onPressed: () => OfflineQuizScreen.navigateAfterAuth(ctx, userId: 2003),
+                      child: const Text('REOPEN_EXPIRED'),
+                    ),
+                  ),
+              '/courses': (_) => const Scaffold(body: Text('DASHBOARD_ALLOWED_FOR_SUBMIT')),
+            },
+          ),
+        );
+
+        await tester.tap(find.text('REOPEN_EXPIRED'));
+        await tester.pumpAndSettle();
+
+        expect(suspendCalled, isFalse);
+        expect(find.text('DASHBOARD_ALLOWED_FOR_SUBMIT'), findsOneWidget);
+        expect(await ExamService.getActiveExamSessionMarker(), isNull);
+      }, () => _NonClosingHttpClient(mock));
+    });
+
+    testWidgets('reviewer account appstore.review is never auto-suspended by active exam marker', (tester) async {
+      await AuthService.saveUserInfo(
+        userId: 2003,
+        username: 'appstore.review',
+        fullname: 'App Store Reviewer',
+      );
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await OfflineQuizService.savePackage(
+        buildExamPkg(quizId: 504, endTimeEpochSec: nowSec + 1800),
+      );
+      await ExamService.markActiveExamSession(
+        userId: 2003,
+        quizId: 504,
+        attemptId: 10104,
+      );
+      OfflineQuizScreen.testResumeRouteBuilder = (pkg) => MaterialPageRoute(
+            builder: (_) => Scaffold(body: Text('REVIEWER_RESUMED_${pkg.quizId}')),
+          );
+
+      var suspendCalled = false;
+      final mock = MockClient((req) async {
+        if (req.url.path.endsWith('/suspend_student.php')) {
+          suspendCalled = true;
+        }
+        return http.Response('{}', 200);
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            routes: {
+              '/': (ctx) => Scaffold(
+                    body: ElevatedButton(
+                      onPressed: () => OfflineQuizScreen.navigateAfterAuth(ctx, userId: 2003),
+                      child: const Text('REOPEN_REVIEWER'),
+                    ),
+                  ),
+              '/courses': (_) => const Scaffold(body: Text('COURSES_FALLBACK')),
+            },
+          ),
+        );
+
+        await tester.tap(find.text('REOPEN_REVIEWER'));
+        await tester.pumpAndSettle();
+
+        expect(suspendCalled, isFalse);
+        expect(find.text('REVIEWER_RESUMED_504'), findsOneWidget);
+        expect(await ExamService.getActiveExamSessionMarker(), isNull);
+      }, () => _NonClosingHttpClient(mock));
+    });
+  });
 }

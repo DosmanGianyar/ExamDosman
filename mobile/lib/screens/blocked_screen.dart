@@ -42,6 +42,7 @@ class _BlockedScreenState extends State<BlockedScreen> {
     if (_checking) return;
     setState(() => _checking = true);
     try {
+      await ExamService.flushPendingSuspend().catchError((_) {});
       final result = await ExamService.checkBlocked(userId: widget.userId);
       if (!mounted) return;
 
@@ -58,6 +59,7 @@ class _BlockedScreenState extends State<BlockedScreen> {
         await AuthService.saveBlockedStatus(false);
         await AuthService.saveSuspendedByAdmin(false);
         await ExamService.clearPendingSuspend();
+        await ExamService.clearActiveExamSessionMarker();
 
         final recovery = await AuthService.ensureValidSessionAfterUnblock();
         if (!mounted) return;

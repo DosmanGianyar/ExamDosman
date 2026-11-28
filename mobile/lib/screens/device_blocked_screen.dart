@@ -64,6 +64,7 @@ class _DeviceBlockedScreenState extends State<DeviceBlockedScreen> {
     if (!result.blocked) {
       await AuthService.saveBlockedStatus(false);
       await AuthService.saveSuspendedByAdmin(false);
+      await ExamService.clearActiveExamSessionMarker();
       final recovery = await AuthService.ensureValidSessionAfterUnblock();
       if (!mounted) return;
       if (recovery == SessionRecoveryOutcome.transientError) {

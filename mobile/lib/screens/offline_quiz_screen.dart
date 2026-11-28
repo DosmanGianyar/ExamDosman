@@ -58,7 +58,70 @@ class OfflineQuizScreen extends StatefulWidget {
     );
   }
 
+  /// Deteksi keluar paksa (restart HP / force-close) di tengah kuis aktif.
+  /// Jika penanda masih ada dan paket belum terkunci/habis waktu, langsung suspend siswa
+  /// dan arahkan ke [BlockedScreen].
+  static Future<bool> handleUncleanExamExitIfAny(
+    BuildContext context, {
+    int? userId,
+  }) async {
+    final marker = await ExamService.getActiveExamSessionMarker();
+    if (marker == null) return false;
+
+    final username = await AuthService.getUsername();
+    if (KioskController.instance.isReviewer ||
+        KioskController.isReviewerUsername(username)) {
+      await ExamService.clearActiveExamSessionMarker();
+      return false;
+    }
+
+    final markerUid = (marker['userId'] as num?)?.toInt() ?? 0;
+    final markerQuizId = (marker['quizId'] as num?)?.toInt() ?? 0;
+    final effectiveUid = (userId != null && userId > 0)
+        ? userId
+        : await AuthService.getUserId();
+    if (effectiveUid <= 0 || markerUid <= 0 || effectiveUid != markerUid) {
+      return false;
+    }
+
+    final pkg = markerQuizId > 0
+        ? await OfflineQuizService.loadSavedPackage(
+            userId: effectiveUid,
+            quizId: markerQuizId,
+          )
+        : null;
+    if (pkg != null &&
+        (pkg.isLocked || OfflineQuizService.isPackageTimeExpired(pkg))) {
+      await ExamService.clearActiveExamSessionMarker();
+      return false;
+    }
+
+    const serverReason =
+        'Siswa menutup paksa aplikasi atau me-restart perangkat saat ujian berlangsung';
+    const uiMessage =
+        'Akun Anda ditangguhkan karena aplikasi ditutup paksa atau perangkat di-restart saat ujian berlangsung. Harap segera melapor ke pengawas ujian untuk membuka blokir.';
+    final outcome = await KioskController.instance.suspendForUncleanExamExit(
+      userId: effectiveUid,
+      reason: serverReason,
+    );
+    if (outcome == SuspendAccountOutcome.ignoredByServer) {
+      return false;
+    }
+    if (!context.mounted) return true;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => BlockedScreen(
+          userId: effectiveUid,
+          reason: uiMessage,
+        ),
+      ),
+      (route) => false,
+    );
+    return true;
+  }
+
   /// Navigasi terpusat setelah login / unblock / splash.
+  /// Jika terdeteksi keluar paksa/restart di tengah kuis, langsung suspend ke [BlockedScreen].
   /// Jika ada kuis lokal yang sedang aktif dikerjakan (`inProgress` & belum habis waktu),
   /// langsung bawa siswa ke layar kuis agar `inExamMode` & pin/Guided Access langsung aktif
   /// (menutup celah kecurangan lepas pin di dashboard).
@@ -70,6 +133,12 @@ class OfflineQuizScreen extends StatefulWidget {
     final effectiveId = (userId != null && userId > 0)
         ? userId
         : await AuthService.getUserId();
+    if (!context.mounted) return;
+    final suspendedForUncleanExit = await handleUncleanExamExitIfAny(
+      context,
+      userId: effectiveId,
+    );
+    if (suspendedForUncleanExit || !context.mounted) return;
     if (effectiveId > 0) {
       final activePkg =
           await OfflineQuizService.findActiveInProgressPackage(effectiveId);
@@ -188,6 +257,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     _blockTimer?.cancel();
     _backgroundedAt = null;
     _screenWasOff = false;
+    ExamService.clearActiveExamSessionMarker().ignore();
     KioskController.instance.exitExam();
     KioskController.instance.setAllowUnpinnedForSubmit(true);
   }
@@ -241,6 +311,14 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
         _currentIndex = 0;
       });
       _initCountdown();
+      if (pkg.submissionStatus == OfflineSubmissionStatus.inProgress &&
+          !OfflineQuizService.isPackageTimeExpired(pkg)) {
+        ExamService.markActiveExamSession(
+          userId: widget.userId,
+          quizId: pkg.quizId,
+          attemptId: pkg.attemptId,
+        ).ignore();
+      }
       // Kirim ping dengan quizId agar dashboard pengawas tahu siswa mulai kuis
       ExamService.pingAppLogin(quizId: widget.quiz.id).ignore();
       // Hangatkan cache password keluar selagi sinyal online agar pengawas tetap bisa membuka kunci saat offline
@@ -967,6 +1045,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
   Future<void> _lockAndSubmit({required bool timeUp}) async {
     final pkg = _package;
     if (pkg == null) return;
+    await ExamService.clearActiveExamSessionMarker();
     final locked = await OfflineQuizService.lockPackageForSubmission(pkg);
     if (!mounted) return;
     setState(() {
@@ -992,6 +1071,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     );
 
     _submitRetryTimer?.cancel();
+    await ExamService.clearActiveExamSessionMarker();
     await OfflineQuizService.archiveSubmittedPackage(
       pkg,
       serverVerifiedOk: !isMismatch,
@@ -1709,6 +1789,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
       if (pwdOk != true) return;
     }
 
+    await ExamService.clearActiveExamSessionMarker();
     await KioskController.instance.unlock();
     await AuthService.saveBlockedStatus(false);
     await AuthService.logout();
@@ -1803,6 +1884,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     _submitRetryTimer?.cancel();
     _countdownTimer?.cancel();
     _pingTimer?.cancel();
+    await ExamService.clearActiveExamSessionMarker();
     await KioskController.instance.unlock();
     await AuthService.saveBlockedStatus(false);
     await AuthService.logout();

@@ -116,7 +116,13 @@ class _CourseListScreenState extends State<CourseListScreen> {
       });
     }
     _fetchUserDepartmentIfNeeded(userId);
+    if (!mounted) return;
     if (userId > 0) {
+      final suspended = await OfflineQuizScreen.handleUncleanExamExitIfAny(
+        context,
+        userId: userId,
+      );
+      if (suspended || !mounted) return;
       final activePkg =
           await OfflineQuizService.findActiveInProgressPackage(userId);
       if (!mounted) return;
