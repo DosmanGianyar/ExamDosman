@@ -55,13 +55,27 @@ function dosman_extract_signature_headers(?array $headers = null): array {
         }
     } else {
         foreach ($_SERVER as $k => $v) {
-            if (strpos((string)$k, 'HTTP_') === 0) {
-                $name = strtolower(str_replace('_', '-', substr((string)$k, 5)));
+            $keyStr = (string)$k;
+            if (strpos($keyStr, 'HTTP_') === 0) {
+                $name = strtolower(str_replace('_', '-', substr($keyStr, 5)));
                 $norm[$name] = trim((string)$v);
+            } elseif (strpos($keyStr, 'REDIRECT_HTTP_') === 0) {
+                $name = strtolower(str_replace('_', '-', substr($keyStr, 14)));
+                if (!isset($norm[$name]) || $norm[$name] === '') {
+                    $norm[$name] = trim((string)$v);
+                }
             }
         }
         if (function_exists('getallheaders')) {
             foreach ((array)@getallheaders() as $k => $v) {
+                $name = strtolower((string)$k);
+                if (!isset($norm[$name]) || $norm[$name] === '') {
+                    $norm[$name] = trim((string)$v);
+                }
+            }
+        }
+        if (function_exists('apache_request_headers')) {
+            foreach ((array)@apache_request_headers() as $k => $v) {
                 $name = strtolower((string)$k);
                 if (!isset($norm[$name]) || $norm[$name] === '') {
                     $norm[$name] = trim((string)$v);
@@ -89,7 +103,7 @@ function dosman_verify_app_signature(
     ?array $headers = null,
     ?int $now = null,
     ?string $secretOverride = null,
-    int $maxSkewSec = 300
+    int $maxSkewSec = 600
 ): array {
     $extracted = dosman_extract_signature_headers($headers);
     $tsStr = $extracted['ts'];
@@ -162,4 +176,56 @@ function dosman_get_strict_app_guard_mode(PDO $pdo, string $prefix): string {
         // fallback aman saat transisi
     }
     return 'monitor';
+}
+
+/**
+ * Evaluasi murni aturan akses kuis (`quizaccess_dosmanexam::prevent_access`) untuk mode guard.
+ * Mengembalikan string pesan blokir jika ditolak, atau `null` jika diizinkan.
+ *
+ * Prinsip anti-lockout:
+ * - Status eksplisit pengawas (`lock_status` 2=diblokir, 3=dijeda) tetap berlaku.
+ * - Pada panggilan Web Service API mobile yang membawa tanda tangan HMAC live yang VALID,
+ *   akses LANGSUNG DIIZINKAN meskipun `appRow` belum ada (login race) atau `lastping` sudah
+ *   usang (>300 dtk akibat siswa bekerja semi-offline / Wi-Fi sempat putus).
+ */
+function dosman_evaluate_quiz_access_guard(
+    string $guardMode,
+    bool $isWsRequest,
+    ?object $appRow,
+    ?array $wsSigCheck,
+    int $now,
+    int $maxPingAgeSec = 300
+): ?string {
+    if ($guardMode !== 'enforce') {
+        return null;
+    }
+
+    if ($appRow !== null) {
+        $lockStatus = (int)($appRow->lock_status ?? 0);
+        if ($lockStatus === 2) {
+            return '⛔ Akses Ditolak — Akun Anda sedang diblokir dari pengawas. Hubungi proktor ujian.';
+        }
+        if ($lockStatus === 3) {
+            return '⛔ Akses Ditolak — Ujian Anda sedang dijeda oleh pengawas. Tunggu hingga dilanjutkan kembali.';
+        }
+    }
+
+    if ($isWsRequest) {
+        if ($wsSigCheck !== null && !empty($wsSigCheck['valid'])) {
+            return null;
+        }
+        if ($wsSigCheck !== null && ($wsSigCheck['reason'] ?? '') === 'timestamp_expired') {
+            return '⛔ Akses Ditolak — Waktu perangkat tidak sinkron dengan server (DOSMAN_SIG_TS_EXPIRED:' . $now . '). Aktifkan Tanggal & Waktu Otomatis di pengaturan HP.';
+        }
+        return '⛔ Akses Ditolak — Tanda tangan kriptografis aplikasi tidak valid. Akses dari aplikasi/script tidak resmi diblokir.';
+    }
+
+    if ($appRow === null || (int)($appRow->lock_status ?? 0) !== 1 || (int)($appRow->lastping ?? 0) < ($now - $maxPingAgeSec)) {
+        return '⛔ Akses Ditolak — Sesi aplikasi resmi EXAM DOSMAN tidak aktif. Buka ulang aplikasi resmi.';
+    }
+    if (property_exists($appRow, 'sig_verified') && (int)$appRow->sig_verified !== 1) {
+        return '⛔ Akses Ditolak — Sesi aplikasi belum terverifikasi. Perbarui EXAM DOSMAN ke versi terbaru.';
+    }
+
+    return null;
 }

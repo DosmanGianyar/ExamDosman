@@ -91,11 +91,17 @@ try {
     $sigCheck  = dosman_verify_app_signature('app_ping', $token, null, $now);
     $guardMode = dosman_get_strict_app_guard_mode($pdo, $prefix);
     if ($guardMode === 'enforce' && !$sigCheck['valid'] && !dosman_is_protected_user($pdo, $prefix, $userid)) {
+        $isTsExpired = ($sigCheck['reason'] === 'timestamp_expired');
         http_response_code(403);
         echo json_encode([
             'success'           => false,
             'signature_invalid' => true,
-            'message'           => 'Tanda tangan aplikasi resmi tidak valid.',
+            'timestamp_expired' => $isTsExpired,
+            'sig_reason'        => $sigCheck['reason'],
+            'server_time'       => $now,
+            'message'           => $isTsExpired
+                ? 'Waktu perangkat tidak sinkron dengan server.'
+                : 'Tanda tangan aplikasi resmi tidak valid.',
         ]);
         exit;
     }
@@ -240,9 +246,11 @@ try {
     }
 
     echo json_encode([
-        'success'     => true,
-        'lock_status' => $finalStatus,
-        'broadcast'   => $activeBroadcast,
+        'success'      => true,
+        'lock_status'  => $finalStatus,
+        'broadcast'    => $activeBroadcast,
+        'server_time'  => $now,
+        'sig_verified' => ($sigVal === 1),
     ]);
 
 } catch (Throwable $e) {

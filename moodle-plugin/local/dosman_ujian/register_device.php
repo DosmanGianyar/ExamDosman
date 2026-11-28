@@ -108,11 +108,17 @@ try {
     $sigCheck  = dosman_verify_app_signature('register_device', $token, null, $now);
     $guardMode = dosman_get_strict_app_guard_mode($pdo, $prefix);
     if ($guardMode === 'enforce' && !$sigCheck['valid'] && !dosman_is_protected_user($pdo, $prefix, $userid)) {
+        $isTsExpired = ($sigCheck['reason'] === 'timestamp_expired');
         echo json_encode([
-            'success'         => true,
-            'device_blocked'  => false,
-            'update_required' => true,
-            'block_reason'    => 'Aplikasi tidak terverifikasi. Wajib gunakan EXAM DOSMAN resmi versi terbaru.',
+            'success'           => true,
+            'device_blocked'    => false,
+            'update_required'   => true,
+            'timestamp_expired' => $isTsExpired,
+            'sig_reason'        => $sigCheck['reason'],
+            'server_time'       => $now,
+            'block_reason'      => $isTsExpired
+                ? 'Waktu perangkat tidak sinkron dengan server. Aktifkan Tanggal & Waktu Otomatis lalu coba login kembali.'
+                : 'Aplikasi tidak terverifikasi. Wajib gunakan EXAM DOSMAN resmi versi terbaru.',
         ]);
         exit;
     }
@@ -159,13 +165,49 @@ try {
         )->execute([$userid, $platform, $model, $storedAppVersion, $appBuild, $now, $storageDeviceId]);
     }
 
-    // Sinkronkan versi aplikasi terbaru ke tabel appstatus segera (sebelum cek minBuild)
-    // agar dashboard tetap mendeteksi siswa dengan APK lama / ditolak update.
-    $pdo->prepare(
-        "UPDATE {$prefix}local_dosman_ujian_appstatus
-            SET app_version = ?, app_build = ?, platform = ?
-          WHERE userid = ?"
-    )->execute([$storedAppVersion, $appBuild, $platform, $userid]);
+    // Sinkronkan versi & kehadiran aplikasi ke tabel appstatus segera (sebelum cek minBuild)
+    // agar dashboard & access rule langsung memiliki status sesi + sig_verified yang segar
+    // meskipun app_ping pertama belum selesai (mencegah race condition login -> langsung kuis).
+    $clientIp  = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+    $sigVal    = $sigCheck['valid'] ? 1 : 0;
+    $hasSigCol = dosman_pdo_has_column($pdo, "{$prefix}local_dosman_ujian_appstatus", 'sig_verified');
+    $stmtCurApp = $pdo->prepare(
+        "SELECT lock_status FROM {$prefix}local_dosman_ujian_appstatus WHERE userid = ? LIMIT 1"
+    );
+    $stmtCurApp->execute([$userid]);
+    $curAppLock = $stmtCurApp->fetchColumn();
+    if ($curAppLock === false) {
+        if ($hasSigCol) {
+            $pdo->prepare(
+                "INSERT INTO {$prefix}local_dosman_ujian_appstatus
+                    (userid, lastping, ipaddress, lock_status, current_quizid, platform, app_version, app_build, sig_verified)
+                 VALUES (?, ?, ?, 1, 0, ?, ?, ?, ?)"
+            )->execute([$userid, $now, $clientIp, $platform, $storedAppVersion, $appBuild, $sigVal]);
+        } else {
+            $pdo->prepare(
+                "INSERT INTO {$prefix}local_dosman_ujian_appstatus
+                    (userid, lastping, ipaddress, lock_status, current_quizid, platform, app_version, app_build)
+                 VALUES (?, ?, ?, 1, 0, ?, ?, ?)"
+            )->execute([$userid, $now, $clientIp, $platform, $storedAppVersion, $appBuild]);
+        }
+    } else {
+        $nextAppLock = in_array((int)$curAppLock, [2, 3], true) ? (int)$curAppLock : 1;
+        if ($hasSigCol) {
+            $pdo->prepare(
+                "UPDATE {$prefix}local_dosman_ujian_appstatus
+                    SET lastping = ?, ipaddress = ?, lock_status = ?, platform = ?,
+                        app_version = ?, app_build = ?, sig_verified = ?
+                  WHERE userid = ?"
+            )->execute([$now, $clientIp, $nextAppLock, $platform, $storedAppVersion, $appBuild, $sigVal, $userid]);
+        } else {
+            $pdo->prepare(
+                "UPDATE {$prefix}local_dosman_ujian_appstatus
+                    SET lastping = ?, ipaddress = ?, lock_status = ?, platform = ?,
+                        app_version = ?, app_build = ?
+                  WHERE userid = ?"
+            )->execute([$now, $clientIp, $nextAppLock, $platform, $storedAppVersion, $appBuild, $userid]);
+        }
+    }
 
     // Setelah upsert: pastikan akun reviewer tidak pernah terkena blokir perangkat
     $stmtUser = $pdo->prepare("SELECT username FROM {$prefix}user WHERE id = ? LIMIT 1");
@@ -177,7 +219,12 @@ try {
                 SET status = 'active', block_reason = NULL, blocked_at = NULL
               WHERE device_id = ?"
         )->execute([$storageDeviceId]);
-        echo json_encode(['success' => true, 'device_blocked' => false, 'update_required' => false]);
+        echo json_encode([
+            'success'         => true,
+            'device_blocked'  => false,
+            'update_required' => false,
+            'server_time'     => $now,
+        ]);
         exit;
     }
 
@@ -185,7 +232,6 @@ try {
     // Diterapkan sebelum min_build agar langsung berlaku untuk semua versi aplikasi yang sudah beredar.
     // Guru, Proktor, Admin, dan Reviewer selalu dikecualikan.
     $netPolicy = dosman_get_network_access_policy($pdo, $prefix);
-    $clientIp  = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
     if ($netPolicy['mode'] === 'local_only'
         && !dosman_is_teacher_or_admin_pdo($pdo, $prefix, $userid)
         && !dosman_is_local_school_ip($clientIp, $netPolicy['allowed_cidrs'])) {
@@ -292,7 +338,11 @@ try {
         }
     }
 
-    echo json_encode(['success' => true, 'device_blocked' => false]);
+    echo json_encode([
+        'success'        => true,
+        'device_blocked' => false,
+        'server_time'    => $now,
+    ]);
 
 } catch (Throwable $e) {
     http_response_code(500);

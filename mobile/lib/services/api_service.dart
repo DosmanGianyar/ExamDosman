@@ -76,6 +76,29 @@ class ApiService {
     } catch (_) {}
   }
 
+  /// Sinkronkan selisih jam server dari nilai epoch detik (atau milidetik) server.
+  static void updateServerClockFromEpoch(
+    int serverEpochSec, {
+    DateTime? nowOverride,
+  }) {
+    if (serverEpochSec <= 0) return;
+    final normalizedEpochSec =
+        serverEpochSec > 9999999999 ? (serverEpochSec ~/ 1000) : serverEpochSec;
+    final localNow = (nowOverride ?? DateTime.now()).toUtc();
+    _serverClockOffsetSec =
+        normalizedEpochSec - (localNow.millisecondsSinceEpoch ~/ 1000);
+    _hasServerClockSync = true;
+  }
+
+  /// Ekstrak timestamp server dari pesan penolakan clock-skew (`DOSMAN_SIG_TS_EXPIRED:<epoch>`).
+  static int? extractClockSkewServerEpoch(String message) {
+    final m = RegExp(r'DOSMAN_SIG_TS_EXPIRED:(\d{10,13})').firstMatch(message);
+    if (m == null) return null;
+    final parsed = int.tryParse(m.group(1)!);
+    if (parsed == null || parsed <= 0) return null;
+    return parsed > 9999999999 ? (parsed ~/ 1000) : parsed;
+  }
+
   @visibleForTesting
   static void resetServerClockForTesting() {
     _serverClockOffsetSec = 0;
@@ -104,6 +127,8 @@ class ApiService {
       final response = await http
           .get(uri, headers: {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 20));
+
+      updateServerClockFromHeader(response.headers['date']);
 
       if (response.statusCode != 200) {
         throw ApiException('Server error: ${response.statusCode}');
@@ -149,6 +174,7 @@ class ApiService {
     String wsfunction,
     Map<String, dynamic> params, {
     String? token,
+    bool retryOnClockSkew = true,
   }) async {
     final activeToken = token ?? _token;
     if (activeToken == null || activeToken.isEmpty) {
@@ -195,6 +221,19 @@ class ApiService {
         final errorCode = data['errorcode'] as String?;
         final message   = data['message']   as String? ?? data['exception'] as String? ?? 'API Error';
 
+        if (retryOnClockSkew && message.contains('DOSMAN_SIG_TS_EXPIRED')) {
+          final serverEpoch = extractClockSkewServerEpoch(message);
+          if (serverEpoch != null) {
+            updateServerClockFromEpoch(serverEpoch);
+          }
+          return await call(
+            wsfunction,
+            params,
+            token: token,
+            retryOnClockSkew: false,
+          );
+        }
+
         if (errorCode == 'invalidtoken' || errorCode == 'accessdenied') {
           throw TokenExpiredException(message);
         }
@@ -221,6 +260,7 @@ class ApiService {
     Map<String, dynamic> params, {
     String? token,
     Duration timeout = const Duration(seconds: 25),
+    bool retryOnClockSkew = true,
   }) async {
     final activeToken = token ?? _token;
     if (activeToken == null || activeToken.isEmpty) {
@@ -264,6 +304,19 @@ class ApiService {
       if (data is Map<String, dynamic> && data.containsKey('exception')) {
         final errorCode = data['errorcode'] as String?;
         final message = data['message'] as String? ?? data['exception'] as String? ?? 'API Error';
+        if (retryOnClockSkew && message.contains('DOSMAN_SIG_TS_EXPIRED')) {
+          final serverEpoch = extractClockSkewServerEpoch(message);
+          if (serverEpoch != null) {
+            updateServerClockFromEpoch(serverEpoch);
+          }
+          return await callPost(
+            wsfunction,
+            params,
+            token: token,
+            timeout: timeout,
+            retryOnClockSkew: false,
+          );
+        }
         if (errorCode == 'invalidtoken' || errorCode == 'accessdenied') {
           throw TokenExpiredException(message);
         }

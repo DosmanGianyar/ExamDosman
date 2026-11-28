@@ -73,6 +73,8 @@ class ExamService {
   }) async {
     if (userId <= 0 || quizId <= 0 || KioskController.instance.isReviewer) return;
     try {
+      final username = await AuthService.getUsername();
+      if (KioskController.isReviewerUsername(username)) return;
       await _storage.write(
         key: _kActiveExamMarkerKey,
         value: json.encode({
@@ -497,6 +499,7 @@ class ExamService {
         '${AppConfig.moodleUrl}/local/dosman_ujian/check_blocked.php?userid=$userId',
       );
       final resp = await http.get(uri).timeout(const Duration(seconds: 6));
+      ApiService.updateServerClockFromHeader(resp.headers['date']);
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         return (blocked: false, reason: '', reachable: false);
       }
@@ -517,7 +520,10 @@ class ExamService {
   /// Daftarkan/perbarui kehadiran siswa di appstatus server.
   /// Dipanggil segera setelah login dan setiap 60 detik selama app terbuka.
   /// Returns false jika server mengindikasikan akun disuspend; true untuk semua kasus lain (termasuk error jaringan).
-  static Future<bool> pingAppLogin({int quizId = 0}) async {
+  static Future<bool> pingAppLogin({
+    int quizId = 0,
+    bool retryOnClockSkew = true,
+  }) async {
     final sw = Stopwatch()..start();
     try {
       final token = await AuthService.getToken();
@@ -550,8 +556,25 @@ class ExamService {
       ).timeout(const Duration(seconds: 5));
       sw.stop();
       lastPingLatencyMs.value = sw.elapsedMilliseconds;
-      if (resp.statusCode == 200 || resp.statusCode == 401) {
+      if (resp.statusCode == 200 ||
+          resp.statusCode == 401 ||
+          resp.statusCode == 403) {
         ApiService.updateServerClockFromHeader(resp.headers['date']);
+      }
+
+      if (resp.statusCode == 403 && retryOnClockSkew) {
+        try {
+          final data = json.decode(resp.body);
+          if (data is Map<String, dynamic>) {
+            final serverTime = (data['server_time'] as num?)?.toInt() ?? 0;
+            if (serverTime > 0) {
+              ApiService.updateServerClockFromEpoch(serverTime);
+            }
+            if (data['timestamp_expired'] == true) {
+              return await pingAppLogin(quizId: quizId, retryOnClockSkew: false);
+            }
+          }
+        } catch (_) {}
       }
 
       if (resp.statusCode == 401) {
@@ -564,6 +587,10 @@ class ExamService {
       if (resp.statusCode == 200) {
         try {
           final data = json.decode(resp.body) as Map<String, dynamic>;
+          final serverTime = (data['server_time'] as num?)?.toInt() ?? 0;
+          if (serverTime > 0) {
+            ApiService.updateServerClockFromEpoch(serverTime);
+          }
           if (data['suspended'] == true) return false;
           if (data['broadcast'] is Map<String, dynamic>) {
             activeBroadcast.value = Map<String, dynamic>.from(data['broadcast'] as Map);
@@ -653,6 +680,7 @@ class ExamService {
     required String token,
     required String platform,
     String model = '',
+    bool retryOnClockSkew = true,
   }) async {
     try {
       final uri = Uri.parse(
@@ -680,11 +708,25 @@ class ExamService {
             }),
           )
           .timeout(const Duration(seconds: 6));
+      ApiService.updateServerClockFromHeader(resp.headers['date']);
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         return (success: false, deviceBlocked: false, updateRequired: false, reason: '', blockedAt: 0);
       }
       final decoded = json.decode(resp.body);
       if (decoded is Map<String, dynamic>) {
+        final serverTime = (decoded['server_time'] as num?)?.toInt() ?? 0;
+        if (serverTime > 0) {
+          ApiService.updateServerClockFromEpoch(serverTime);
+        }
+        if (decoded['timestamp_expired'] == true && retryOnClockSkew) {
+          return await registerDevice(
+            deviceId: deviceId,
+            token: token,
+            platform: platform,
+            model: model,
+            retryOnClockSkew: false,
+          );
+        }
         return (
           success: decoded['success'] == true,
           deviceBlocked: decoded['device_blocked'] == true,
