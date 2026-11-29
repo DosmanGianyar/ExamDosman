@@ -11,6 +11,8 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache');
 header('Access-Control-Allow-Origin: *');
 
+require_once __DIR__ . '/exit_schedule_helper.inc.php';
+
 // Validasi API key statis — harus sama dengan AppConfig.exitPwdApiKey di aplikasi.
 define('DOSMAN_EXIT_API_KEY', 'dosman-exam-sman1gianyar-2024');
 
@@ -23,8 +25,14 @@ if (!hash_equals(DOSMAN_EXIT_API_KEY, $apikey)) {
 
 // Khusus akun reviewer Play Store & App Store: kunci password keluar di 123456 agar reviewer tidak terkunci
 $username = strtolower(trim((string)($_GET['username'] ?? '')));
-if (in_array($username, ['playstore.review', 'appstore.review'], true)) {
-    echo json_encode(['password' => '123456']);
+if (in_array($username, ['playstore.review', 'appstore.review', 'admin.reviewer', 'apple.review'], true)) {
+    echo json_encode([
+        'password'            => '123456',
+        'master_password'     => '123456',
+        'passwords'           => ['123456'],
+        'scheduled_passwords' => [],
+        'server_time'         => time(),
+    ]);
     exit;
 }
 
@@ -67,8 +75,33 @@ try {
     $row = $stmt->fetchColumn();
 
     // empty string = tidak perlu password; false = belum pernah diset
-    $password = ($row !== false) ? trim((string)$row) : '';
-    echo json_encode(['password' => $password]);
+    $masterPassword = ($row !== false) ? trim((string)$row) : '';
+    $now            = time();
+
+    if ($username === '') {
+        // Permintaan tanpa username (mis. Dashboard memuat Master Password)
+        echo json_encode([
+            'password'            => $masterPassword,
+            'master_password'     => $masterPassword,
+            'passwords'           => $masterPassword !== '' ? [$masterPassword] : [],
+            'scheduled_passwords' => [],
+            'server_time'         => $now,
+        ]);
+        exit;
+    }
+
+    // Siswa: resolusi gabungan Master Password + Password Terjadwal aktif saat ini sesuai cohort user
+    $schedules     = dosman_load_exit_schedules_pdo($pdo, $prefix);
+    $userCohortIds = dosman_get_user_cohort_ids_pdo($pdo, $prefix, $username);
+    $resolved      = dosman_resolve_active_exit_passwords($masterPassword, $schedules, $userCohortIds, $now);
+
+    echo json_encode([
+        'password'            => $resolved['master_password'],
+        'master_password'     => $resolved['master_password'],
+        'passwords'           => $resolved['passwords'],
+        'scheduled_passwords' => $resolved['scheduled_passwords'],
+        'server_time'         => $now,
+    ]);
 
 } catch (Throwable $e) {
     // Jangan ekspos detail error ke client

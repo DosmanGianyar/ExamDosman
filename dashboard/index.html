@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Dosman Exam — Dashboard Guru & Proctoring</title>
-  <link rel="stylesheet" href="css/style.css?v=3.5.3">
+  <link rel="stylesheet" href="css/style.css?v=3.6.0">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   <link rel="icon" type="image/png" href="assets/logo_sekolah.png">
 </head>
@@ -328,18 +328,18 @@
     <div class="tab-panel" id="tab-security-password">
       <div class="security-grid">
         
-        <!-- Password Control Card -->
+        <!-- Password Control Card (Master Password Proktor) -->
         <div class="card">
           <div class="card-header">
             <div class="card-title-group">
-              <h2 class="card-title">&#x1F511; Password Keluar Aplikasi</h2>
-              <span class="card-subtitle">Digunakan saat siswa menekan tombol "Keluar Ujian" di dalam aplikasi native Dosman Exam.</span>
+              <h2 class="card-title">&#x1F511; Password Keluar Master (Proktor)</h2>
+              <span class="card-subtitle">Berlaku <strong>kapan saja untuk semua siswa/cohort</strong> dan langsung mengikuti perubahan terbaru. Bekerja berdampingan dengan Password Terjadwal sebagai cadangan darurat proktor.</span>
             </div>
           </div>
 
           <div class="password-control-box">
             <label style="font-size:0.825rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">
-              Input Password Keluar:
+              Input Master Password Keluar:
             </label>
             <div class="password-input-group">
               <div class="password-input-wrapper">
@@ -443,8 +443,8 @@
             <div class="guide-step-card">
               <div class="guide-num">1</div>
               <div style="font-size:0.85rem; line-height:1.5;">
-                <strong style="color:var(--text-main); display:block; margin-bottom:0.15rem;">Password Keluar</strong>
-                Password keluar hanya diberitahukan ketika seluruh siswa di ruangan telah menyelesaikan ujian, atau jika siswa memiliki izin darurat dari pengawas.
+                <strong style="color:var(--text-main); display:block; margin-bottom:0.15rem;">Dual Password Keluar (Terjadwal + Master Proktor)</strong>
+                Siswa dapat keluar memakai <strong>Password Terjadwal</strong> yang cocok dengan jam server &amp; cohort-nya <strong>ATAU</strong> memakai <strong>Master Password Proktor</strong> kapan saja saat darurat. Keduanya aktif bersamaan selama jam jadwal berlangsung.
               </div>
             </div>
 
@@ -471,6 +471,106 @@
                 Jika siswa terlambat kirim &gt;30 menit (nilai 0 di Moodle padahal jawaban tersimpan di HP), lihat <strong>Kode Kirim Darurat Proktor</strong> di atas lalu ketikkan langsung di HP siswa lewat tombol <strong>&ldquo;Kirim Darurat (Kode Proktor)&rdquo;</strong> tanpa perlu ujian ulang.
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- Scheduled Exit Password Card (Weekly / Cohort-based) -->
+        <div class="card card-full-width">
+          <div class="card-header" style="flex-wrap:wrap; gap:0.75rem;">
+            <div class="card-title-group">
+              <h2 class="card-title">&#x1F4C5; Password Keluar Terjadwal (Per Tanggal, Jam &amp; Cohort)</h2>
+              <span class="card-subtitle">Buat jadwal password keluar untuk 1 minggu sekaligus berdasarkan tanggal/jam mulai–selesai dan Cohort Moodle. Dievaluasi dengan <strong>jam server</strong> dan hanya berlaku saat jadwal aktif.</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+              <span class="badge badge-secondary" id="exit-sched-summary">0 jadwal</span>
+              <span class="countdown-badge" id="exit-sched-server-time" title="Jam Server Moodle">Server: --:--</span>
+            </div>
+          </div>
+
+          <form id="exit-sched-form" class="password-control-box" style="margin-bottom:1.15rem;" autocomplete="off">
+            <input type="hidden" id="exit-sched-id" value="">
+
+            <div class="sched-form-grid">
+              <div class="sched-field">
+                <label class="sched-label" for="exit-sched-label">Label Sesi / Hari (Opsional)</label>
+                <input type="text" class="input-field" id="exit-sched-label" maxlength="100" placeholder="Mis. Senin Sesi 1 - Bahasa Indonesia">
+              </div>
+
+              <div class="sched-field">
+                <label class="sched-label" for="exit-sched-pwd">Password Jadwal (4–64 karakter)</label>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                  <input type="text" class="input-field" id="exit-sched-pwd" maxlength="64" placeholder="Mis. 482910 atau SENIN1" style="font-family:'JetBrains Mono',monospace; font-weight:600; flex:1;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-sched-pwd-random" title="Isi angka acak 6 digit" style="white-space:nowrap;">
+                    &#x1F3B2; Acak
+                  </button>
+                </div>
+              </div>
+
+              <div class="sched-field">
+                <label class="sched-label" for="exit-sched-start">Tanggal &amp; Jam Mulai</label>
+                <input type="datetime-local" class="input-field" id="exit-sched-start" required>
+              </div>
+
+              <div class="sched-field">
+                <label class="sched-label" for="exit-sched-end">Tanggal &amp; Jam Selesai</label>
+                <input type="datetime-local" class="input-field" id="exit-sched-end" required>
+              </div>
+            </div>
+
+            <div class="sched-cohort-section">
+              <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-size:0.875rem; font-weight:600; color:var(--text-main);">
+                <input type="checkbox" id="exit-sched-all-cohorts" checked>
+                Berlaku untuk Semua Cohort (Semua Siswa)
+              </label>
+
+              <div id="exit-sched-cohort-picker" class="cohort-picker-box" style="display:none; margin-top:0.65rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+                  <input type="text" class="input-field" id="exit-sched-cohort-search" placeholder="Filter nama cohort (mis. XI A, X 1)..." style="max-width:300px; padding:0.4rem 0.7rem; font-size:0.82rem;">
+                  <span id="exit-sched-cohort-count" style="font-size:0.8rem; color:var(--text-muted);">0 cohort dipilih</span>
+                </div>
+                <div id="exit-sched-cohort-list" class="cohort-chip-list">
+                  <span style="color:var(--text-dim); font-size:0.82rem;">Memuat daftar cohort...</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+              <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                <button type="submit" class="btn btn-success" id="btn-sched-save">
+                  &#x1F4BE; Tambah Jadwal
+                </button>
+                <button type="button" class="btn btn-outline" id="btn-sched-cancel-edit" style="display:none;">
+                  &#x2715; Batal Edit
+                </button>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-sched-clear-expired">
+                &#x1F9F9; Bersihkan Jadwal Selesai
+              </button>
+            </div>
+          </form>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:120px;">Status</th>
+                  <th>Jadwal &amp; Rentang Waktu</th>
+                  <th>Target Cohort</th>
+                  <th>Password</th>
+                  <th style="text-align:right; width:210px;">Tindakan</th>
+                </tr>
+              </thead>
+              <tbody id="exit-sched-tbody">
+                <tr>
+                  <td colspan="5">
+                    <div class="empty-state" style="padding:2rem 1rem;">
+                      <div class="empty-icon">&#x1F4C5;</div>
+                      <div class="empty-title">Memuat Jadwal Password Keluar...</div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -651,6 +751,6 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="js/config.js?v=3.3.0"></script>
   <script src="js/auth.js?v=3.3.0"></script>
-  <script src="js/app.js?v=3.5.0"></script>
+  <script src="js/app.js?v=3.6.0"></script>
 </body>
 </html>

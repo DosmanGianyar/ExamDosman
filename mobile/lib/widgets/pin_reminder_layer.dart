@@ -242,7 +242,7 @@ class _PinReminderLayerState extends State<PinReminderLayer>
         return;
       }
 
-      if (fetch.password.isNotEmpty) {
+      if (fetch.requiresPassword) {
         final navCtx = _kiosk.rootNavigatorKey?.currentContext;
         if (navCtx == null || !navCtx.mounted) {
           setState(() {

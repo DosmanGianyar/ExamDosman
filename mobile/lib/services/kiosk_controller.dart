@@ -21,16 +21,34 @@ typedef SuspendAccountHandler = Future<SuspendAccountOutcome> Function({
   required String reason,
 });
 
-/// Respons [fetchExitPassword]. Hanya saat [success] == true nilai [password]
-/// boleh diartikan sebagai kebijakan server (kosong = admin tidak memakai password).
+/// Respons [fetchExitPassword]. Hanya saat [success] == true nilai [password] /
+/// [validPasswords] boleh diartikan sebagai kebijakan server
+/// (kosong = admin tidak memakai password keluar maupun jadwal aktif).
 class ExitPasswordFetchResult {
   final bool success;
+  /// Master Password Proktor (untuk cache offline & kompatibilitas balik).
   final String password;
+  /// Seluruh password yang sah saat ini (Master + Terjadwal aktif).
+  final List<String> validPasswords;
 
   const ExitPasswordFetchResult({
     required this.success,
     this.password = '',
+    this.validPasswords = const [],
   });
+
+  bool get requiresPassword =>
+      password.trim().isNotEmpty || validPasswords.isNotEmpty;
+
+  bool matches(String input) {
+    final clean = input.trim();
+    if (clean.isEmpty) return false;
+    if (validPasswords.isNotEmpty) {
+      return validPasswords.any((p) => p.trim() == clean);
+    }
+    final master = password.trim();
+    return master.isNotEmpty && clean == master;
+  }
 }
 
 class KioskController {
@@ -626,8 +644,46 @@ class KioskController {
     }
   }
 
+  /// Mem-parsing JSON respons `exitpwd.php` menjadi daftar password yang sah.
+  @visibleForTesting
+  static ExitPasswordFetchResult parseExitPasswordResponse(
+    Map<String, dynamic> decoded,
+  ) {
+    final masterRaw = decoded['master_password'] ?? decoded['password'];
+    final rawList = decoded['passwords'];
+    if (masterRaw is! String && rawList is! List) {
+      return const ExitPasswordFetchResult(success: false);
+    }
+
+    final masterPwd = masterRaw is String ? masterRaw.trim() : '';
+    final validList = <String>[];
+    if (masterPwd.isNotEmpty) {
+      validList.add(masterPwd);
+    }
+    if (rawList is List) {
+      for (final item in rawList) {
+        if (item is String) {
+          final clean = item.trim();
+          if (clean.isNotEmpty && !validList.contains(clean)) {
+            validList.add(clean);
+          }
+        }
+      }
+    }
+
+    return ExitPasswordFetchResult(
+      success: true,
+      password: masterPwd,
+      validPasswords: List<String>.unmodifiable(validList),
+    );
+  }
+
   /// Ambil password keluar dari endpoint Moodle (API key statis).
-  /// Jika gagal terhubung ke server (mis. Wi-Fi terputus), gunakan cache aman lokal jika ada.
+  /// Mendukung dual password: Master Password Proktor + Password Terjadwal aktif
+  /// sesuai waktu server dan cohort siswa.
+  ///
+  /// Jika gagal terhubung ke server (mis. Wi-Fi terputus), gunakan cache aman
+  /// Master Password lokal jika ada (password terjadwal tidak di-cache offline).
   ///
   /// Jika [success] false (belum ada cache & gagal fetch), jangan anggap password kosong —
   /// tetap tolak demi keamanan.
@@ -636,7 +692,11 @@ class KioskController {
       final username = (await AuthService.getUsername()).toLowerCase().trim();
       final reviewer = _isReviewer || isReviewerUsername(username);
       if (reviewer) {
-        return const ExitPasswordFetchResult(success: true, password: '123456');
+        return const ExitPasswordFetchResult(
+          success: true,
+          password: '123456',
+          validPasswords: ['123456'],
+        );
       }
 
       final uri = Uri.parse(
@@ -646,10 +706,12 @@ class KioskController {
       if (response.statusCode == 200) {
         final decoded = json.decode(response.body);
         if (decoded is Map<String, dynamic>) {
-          final p = decoded['password'];
-          if (p is String) {
-            await AuthService.saveCachedExitPassword(p);
-            return ExitPasswordFetchResult(success: true, password: p);
+          final parsed = parseExitPasswordResponse(decoded);
+          if (parsed.success) {
+            if (parsed.password.isNotEmpty || !parsed.requiresPassword) {
+              await AuthService.saveCachedExitPassword(parsed.password);
+            }
+            return parsed;
           }
         }
       }
@@ -659,7 +721,11 @@ class KioskController {
 
     final cached = await AuthService.getCachedExitPassword();
     if (cached != null && cached.isNotEmpty) {
-      return ExitPasswordFetchResult(success: true, password: cached);
+      return ExitPasswordFetchResult(
+        success: true,
+        password: cached,
+        validPasswords: [cached],
+      );
     }
     return const ExitPasswordFetchResult(success: false);
   }

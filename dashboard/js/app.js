@@ -26,6 +26,11 @@
     isRefreshing: false,
     pwdVisible: false,
     rescueCodeVisible: false,
+    exitSchedules: [],
+    exitCohorts: [],
+    selectedScheduleCohortIds: new Set(),
+    editingScheduleId: '',
+    visibleSchedulePwds: new Set(),
   };
 
   const API_KEY = (typeof CONFIG !== 'undefined' && CONFIG.EXIT_PWD_API_KEY)
@@ -79,8 +84,9 @@
     // Setup Filters & Search
     setupFilters();
 
-    // Setup Exit Password, Proctor Rescue Code, & Network Access Mode Controls
+    // Setup Exit Password, Scheduled Exit Passwords, Proctor Rescue Code, & Network Access Mode Controls
     setupPasswordControls();
+    setupExitScheduleControls();
     setupRescueCodeControls();
     setupNetworkModeControls();
 
@@ -177,6 +183,7 @@
         loadViolations();
       } else if (tabId === 'security-password') {
         loadExitPassword();
+        loadExitSchedules();
         loadRescueCode();
         loadNetworkMode();
       } else if (tabId === 'live-monitor') {
@@ -245,6 +252,7 @@
         }
       } else if (state.activeTab === 'security-password') {
         await loadExitPassword();
+        await loadExitSchedules();
         await loadRescueCode();
         await loadNetworkMode();
       }
@@ -1403,6 +1411,444 @@
     }
   }
 
+  /* ─── SCHEDULED EXIT PASSWORDS (TAB 3) ─────────────────────────────────── */
+  function toDateTimeLocalValue(epochSec) {
+    const d = new Date((epochSec || Math.floor(Date.now() / 1000)) * 1000);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function formatEpochWita(epochSec) {
+    if (!epochSec) return '—';
+    const d = new Date(epochSec * 1000);
+    return d.toLocaleString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+  }
+
+  function updateCohortSelectionCount() {
+    const cntEl = document.getElementById('exit-sched-cohort-count');
+    if (cntEl) {
+      cntEl.textContent = `${state.selectedScheduleCohortIds.size} cohort dipilih`;
+    }
+  }
+
+  function renderCohortPicker() {
+    const listEl = document.getElementById('exit-sched-cohort-list');
+    const searchEl = document.getElementById('exit-sched-cohort-search');
+    if (!listEl) return;
+
+    const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+    const cohorts = Array.isArray(state.exitCohorts) ? state.exitCohorts : [];
+    const filtered = cohorts.filter(c => {
+      if (!q) return true;
+      return (c.name || '').toLowerCase().includes(q) || (c.idnumber || '').toLowerCase().includes(q);
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<span style="color:var(--text-dim); font-size:0.82rem;">Tidak ada cohort Moodle yang cocok.</span>';
+      updateCohortSelectionCount();
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(c => {
+      const cid = Number(c.id);
+      const checked = state.selectedScheduleCohortIds.has(cid);
+      return `<label class="cohort-option-item${checked ? ' selected' : ''}">
+        <input type="checkbox" class="exit-sched-cohort-cb" value="${cid}" ${checked ? 'checked' : ''}>
+        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(c.name)}">${escapeHtml(c.name)} <small style="color:var(--text-dim);">(${Number(c.member_count || 0)})</small></span>
+      </label>`;
+    }).join('');
+
+    listEl.querySelectorAll('.exit-sched-cohort-cb').forEach(cb => {
+      cb.addEventListener('change', function () {
+        const cid = Number(this.value);
+        if (this.checked) {
+          state.selectedScheduleCohortIds.add(cid);
+          this.closest('.cohort-option-item')?.classList.add('selected');
+        } else {
+          state.selectedScheduleCohortIds.delete(cid);
+          this.closest('.cohort-option-item')?.classList.remove('selected');
+        }
+        updateCohortSelectionCount();
+      });
+    });
+
+    updateCohortSelectionCount();
+  }
+
+  function renderExitSchedulesTable() {
+    const tbody = document.getElementById('exit-sched-tbody');
+    const summaryEl = document.getElementById('exit-sched-summary');
+    if (!tbody) return;
+
+    const list = Array.isArray(state.exitSchedules) ? state.exitSchedules : [];
+    const activeCount = list.filter(s => s.status === 'active').length;
+    const upcomingCount = list.filter(s => s.status === 'upcoming').length;
+    if (summaryEl) {
+      summaryEl.textContent = `${activeCount} aktif • ${upcomingCount} terjadwal (${list.length} total)`;
+    }
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr>
+        <td colspan="5">
+          <div class="empty-state" style="padding:2rem 1rem;">
+            <div class="empty-icon">&#x1F4C5;</div>
+            <div class="empty-title">Belum Ada Password Terjadwal</div>
+            <div class="empty-desc">Tambahkan jadwal di atas untuk membuat password keluar otomatis sesuai tanggal, jam, dan cohort ujian.</div>
+          </div>
+        </td>
+      </tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(s => {
+      let badgeHtml = '<span class="badge badge-secondary">&#x26AB; Selesai</span>';
+      if (s.status === 'active') {
+        badgeHtml = '<span class="badge badge-success">&#x1F7E2; Aktif</span>';
+      } else if (s.status === 'upcoming') {
+        badgeHtml = '<span class="badge badge-primary">&#x1F552; Terjadwal</span>';
+      } else if (s.status === 'disabled') {
+        badgeHtml = '<span class="badge badge-warning">&#x23F8; Nonaktif</span>';
+      }
+
+      const cohorts = Array.isArray(s.cohort_names) ? s.cohort_names : [];
+      const cohortHtml = cohorts.length === 0
+        ? '<span class="badge badge-info">Semua Cohort</span>'
+        : cohorts.map(n => `<span class="badge badge-secondary" style="margin:1px 2px;">${escapeHtml(n)}</span>`).join(' ');
+
+      const isVisible = state.visibleSchedulePwds.has(s.id);
+      const pwdDisplay = isVisible ? escapeHtml(s.password) : '••••••••';
+
+      return `<tr>
+        <td>${badgeHtml}</td>
+        <td>
+          <div style="font-weight:700; color:var(--text-main);">${escapeHtml(s.label || 'Sesi Terjadwal')}</div>
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">
+            ${escapeHtml(formatEpochWita(s.start_time))} &rarr; ${escapeHtml(formatEpochWita(s.end_time))}
+          </div>
+        </td>
+        <td>${cohortHtml}</td>
+        <td>
+          <div class="sched-pwd-cell">
+            <span>${pwdDisplay}</span>
+            <button type="button" class="btn-action btn-action-reset" onclick="DosmanApp.toggleSchedulePwdVisibility('${escapeJs(s.id)}')" title="Lihat / Sembunyikan Password">
+              ${isVisible ? '&#x1F648;' : '&#x1F441;'}
+            </button>
+          </div>
+        </td>
+        <td>
+          <div class="action-group">
+            <button type="button" class="btn-action ${s.enabled ? 'btn-action-reset' : 'btn-action-unblock'}" onclick="DosmanApp.toggleExitSchedule('${escapeJs(s.id)}')">
+              ${s.enabled ? '&#x23F8; Nonaktifkan' : '&#x25B6; Aktifkan'}
+            </button>
+            <button type="button" class="btn-action btn-action-unblock" onclick="DosmanApp.editExitSchedule('${escapeJs(s.id)}')">
+              &#x270F;&#xFE0F; Edit
+            </button>
+            <button type="button" class="btn-action btn-action-suspend" onclick="DosmanApp.deleteExitSchedule('${escapeJs(s.id)}')">
+              &#x1F5D1; Hapus
+            </button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function loadExitSchedules() {
+    try {
+      const res = await fetch('../local/dosman_ujian/exit_schedules.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({
+          token: state.token,
+          action: 'list'
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || 'Gagal memuat jadwal');
+
+      state.exitSchedules = Array.isArray(data.schedules) ? data.schedules : [];
+      state.exitCohorts = Array.isArray(data.cohorts) ? data.cohorts : [];
+
+      const srvEl = document.getElementById('exit-sched-server-time');
+      if (srvEl && data.server_time) {
+        srvEl.textContent = `Server: ${formatEpochWita(data.server_time)}`;
+      }
+
+      renderCohortPicker();
+      renderExitSchedulesTable();
+    } catch (e) {
+      const tbody = document.getElementById('exit-sched-tbody');
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--danger); text-align:center; padding:1.25rem;">Gagal memuat jadwal: ${escapeHtml(e.message)}</td></tr>`;
+      }
+    }
+  }
+
+  function resetScheduleForm() {
+    state.editingScheduleId = '';
+    const idEl = document.getElementById('exit-sched-id');
+    const lblEl = document.getElementById('exit-sched-label');
+    const pwdEl = document.getElementById('exit-sched-pwd');
+    const startEl = document.getElementById('exit-sched-start');
+    const endEl = document.getElementById('exit-sched-end');
+    const allCb = document.getElementById('exit-sched-all-cohorts');
+    const picker = document.getElementById('exit-sched-cohort-picker');
+    const saveBtn = document.getElementById('btn-sched-save');
+    const cancelBtn = document.getElementById('btn-sched-cancel-edit');
+
+    if (idEl) idEl.value = '';
+    if (lblEl) lblEl.value = '';
+    if (pwdEl) pwdEl.value = '';
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (startEl) startEl.value = toDateTimeLocalValue(nowSec);
+    if (endEl) endEl.value = toDateTimeLocalValue(nowSec + 7200);
+    if (allCb) allCb.checked = true;
+    if (picker) picker.style.display = 'none';
+    state.selectedScheduleCohortIds.clear();
+    if (saveBtn) saveBtn.innerHTML = '&#x1F4BE; Tambah Jadwal';
+    if (cancelBtn) cancelBtn.style.display = 'none';
+    renderCohortPicker();
+  }
+
+  async function saveExitSchedule() {
+    const idEl = document.getElementById('exit-sched-id');
+    const lblEl = document.getElementById('exit-sched-label');
+    const pwdEl = document.getElementById('exit-sched-pwd');
+    const startEl = document.getElementById('exit-sched-start');
+    const endEl = document.getElementById('exit-sched-end');
+    const allCb = document.getElementById('exit-sched-all-cohorts');
+
+    const editId = idEl ? idEl.value.trim() : '';
+    const label = lblEl ? lblEl.value.trim() : '';
+    const password = pwdEl ? pwdEl.value.trim() : '';
+    const startMs = startEl && startEl.value ? new Date(startEl.value).getTime() : 0;
+    const endMs = endEl && endEl.value ? new Date(endEl.value).getTime() : 0;
+    const startTime = Number.isFinite(startMs) ? Math.floor(startMs / 1000) : 0;
+    const endTime = Number.isFinite(endMs) ? Math.floor(endMs / 1000) : 0;
+    const allCohorts = allCb ? allCb.checked : true;
+    const cohortIds = allCohorts ? [] : Array.from(state.selectedScheduleCohortIds);
+
+    if (password.length < 4 || password.length > 64) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Password Tidak Valid',
+        text: 'Password jadwal harus minimal 4 karakter (maksimal 64 karakter).'
+      });
+      return;
+    }
+    if (startTime <= 0 || endTime <= startTime) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Rentang Waktu Tidak Valid',
+        text: 'Tanggal & jam selesai harus lebih besar dari tanggal & jam mulai.'
+      });
+      return;
+    }
+    if (!allCohorts && cohortIds.length === 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Cohort Belum Dipilih',
+        text: 'Centang minimal 1 cohort atau aktifkan "Berlaku untuk Semua Cohort".'
+      });
+      return;
+    }
+
+    try {
+      const res = await fetch('../local/dosman_ujian/exit_schedules.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: state.token,
+          action: 'save',
+          id: editId,
+          label: label,
+          password: password,
+          cohort_ids: cohortIds,
+          start_time: startTime,
+          end_time: endTime,
+          enabled: true
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan jadwal');
+
+      state.exitSchedules = data.schedules || [];
+      if (Array.isArray(data.cohorts)) state.exitCohorts = data.cohorts;
+      resetScheduleForm();
+      renderExitSchedulesTable();
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Jadwal Tersimpan!',
+        text: data.message || 'Jadwal password keluar berhasil disimpan.',
+        timer: 1800,
+        showConfirmButton: false
+      });
+    } catch (e) {
+      Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: e.message });
+    }
+  }
+
+  async function toggleExitSchedule(schedId) {
+    try {
+      const res = await fetch('../local/dosman_ujian/exit_schedules.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: state.token, action: 'toggle', id: schedId })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || 'Gagal mengubah status jadwal');
+      state.exitSchedules = data.schedules || [];
+      renderExitSchedulesTable();
+    } catch (e) {
+      Swal.fire({ icon: 'error', title: 'Gagal', text: e.message });
+    }
+  }
+
+  function editExitSchedule(schedId) {
+    const item = state.exitSchedules.find(s => s.id === schedId);
+    if (!item) return;
+
+    state.editingScheduleId = item.id;
+    const idEl = document.getElementById('exit-sched-id');
+    const lblEl = document.getElementById('exit-sched-label');
+    const pwdEl = document.getElementById('exit-sched-pwd');
+    const startEl = document.getElementById('exit-sched-start');
+    const endEl = document.getElementById('exit-sched-end');
+    const allCb = document.getElementById('exit-sched-all-cohorts');
+    const picker = document.getElementById('exit-sched-cohort-picker');
+    const saveBtn = document.getElementById('btn-sched-save');
+    const cancelBtn = document.getElementById('btn-sched-cancel-edit');
+
+    if (idEl) idEl.value = item.id;
+    if (lblEl) lblEl.value = item.label || '';
+    if (pwdEl) pwdEl.value = item.password || '';
+    if (startEl) startEl.value = toDateTimeLocalValue(item.start_time);
+    if (endEl) endEl.value = toDateTimeLocalValue(item.end_time);
+
+    const cids = Array.isArray(item.cohort_ids) ? item.cohort_ids.map(Number) : [];
+    state.selectedScheduleCohortIds = new Set(cids);
+    if (allCb) allCb.checked = cids.length === 0;
+    if (picker) picker.style.display = cids.length === 0 ? 'none' : 'block';
+    if (saveBtn) saveBtn.innerHTML = '&#x1F4BE; Simpan Perubahan';
+    if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+    renderCohortPicker();
+    lblEl?.focus();
+  }
+
+  async function deleteExitSchedule(schedId) {
+    const confirmRes = await Swal.fire({
+      title: 'Hapus Jadwal Ini?',
+      text: 'Siswa pada sesi ini tidak lagi bisa keluar memakai password jadwal ini.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Ya, Hapus',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#475569'
+    });
+    if (!confirmRes.isConfirmed) return;
+
+    try {
+      const res = await fetch('../local/dosman_ujian/exit_schedules.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: state.token, action: 'delete', id: schedId })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menghapus jadwal');
+      state.exitSchedules = data.schedules || [];
+      if (state.editingScheduleId === schedId) resetScheduleForm();
+      renderExitSchedulesTable();
+    } catch (e) {
+      Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: e.message });
+    }
+  }
+
+  async function clearExpiredExitSchedules() {
+    try {
+      const res = await fetch('../local/dosman_ujian/exit_schedules.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: state.token, action: 'clear_expired' })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || 'Gagal membersihkan jadwal');
+      state.exitSchedules = data.schedules || [];
+      renderExitSchedulesTable();
+      Swal.fire({
+        icon: 'info',
+        title: 'Selesai',
+        text: data.message,
+        timer: 1800,
+        showConfirmButton: false
+      });
+    } catch (e) {
+      Swal.fire({ icon: 'error', title: 'Gagal', text: e.message });
+    }
+  }
+
+  function toggleSchedulePwdVisibility(schedId) {
+    if (state.visibleSchedulePwds.has(schedId)) {
+      state.visibleSchedulePwds.delete(schedId);
+    } else {
+      state.visibleSchedulePwds.add(schedId);
+    }
+    renderExitSchedulesTable();
+  }
+
+  function setupExitScheduleControls() {
+    const form = document.getElementById('exit-sched-form');
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        saveExitSchedule();
+      });
+    }
+
+    const randBtn = document.getElementById('btn-sched-pwd-random');
+    const pwdEl = document.getElementById('exit-sched-pwd');
+    if (randBtn && pwdEl) {
+      randBtn.addEventListener('click', function () {
+        pwdEl.value = String(Math.floor(100000 + Math.random() * 900000));
+      });
+    }
+
+    const allCb = document.getElementById('exit-sched-all-cohorts');
+    const picker = document.getElementById('exit-sched-cohort-picker');
+    if (allCb && picker) {
+      allCb.addEventListener('change', function () {
+        picker.style.display = this.checked ? 'none' : 'block';
+        renderCohortPicker();
+      });
+    }
+
+    const searchEl = document.getElementById('exit-sched-cohort-search');
+    if (searchEl) {
+      searchEl.addEventListener('input', renderCohortPicker);
+    }
+
+    const cancelBtn = document.getElementById('btn-sched-cancel-edit');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', resetScheduleForm);
+    }
+
+    const clearExpiredBtn = document.getElementById('btn-sched-clear-expired');
+    if (clearExpiredBtn) {
+      clearExpiredBtn.addEventListener('click', clearExpiredExitSchedules);
+    }
+
+    resetScheduleForm();
+  }
+
   /* ─── PROCTOR RESCUE CODE (TAB 3) ─────────────────────────────────────────── */
   async function loadRescueCode() {
     const input = document.getElementById('rescue-code-input');
@@ -2275,6 +2721,10 @@
     setVersionFilter: setVersionFilter,
     toggleNetworkModeQuick: toggleNetworkModeQuick,
     setNetworkMode: saveNetworkMode,
+    toggleExitSchedule: toggleExitSchedule,
+    editExitSchedule: editExitSchedule,
+    deleteExitSchedule: deleteExitSchedule,
+    toggleSchedulePwdVisibility: toggleSchedulePwdVisibility,
     onGradeChange: function() {
       rebuildClassFilterOptions();
       renderLiveMonitorTable();

@@ -1794,7 +1794,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
       return;
     }
 
-    if (fetch.password.isNotEmpty && mounted) {
+    if (fetch.requiresPassword && mounted) {
       final pwdOk = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
@@ -1886,7 +1886,7 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
       return;
     }
 
-    if (fetch.password.isNotEmpty && mounted) {
+    if (fetch.requiresPassword && mounted) {
       final pwdOk = await showDialog<bool>(
         context: context,
         barrierDismissible: false,

@@ -56,7 +56,7 @@ class _ExitPasswordDialogState extends State<ExitPasswordDialog> {
         );
         return;
       }
-      final isOk = entered == fetch.password.trim() || (isReviewer && entered == '123456');
+      final isOk = fetch.matches(entered) || (isReviewer && entered == '123456');
       Navigator.of(context).pop(isOk);
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -66,8 +66,8 @@ class _ExitPasswordDialogState extends State<ExitPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     final bodyText = widget.forUnpinScreen
-        ? 'Anda melepas semat layar. Masukkan kata sandi administrator untuk melanjutkan — jika salah, aplikasi akan disematkan lagi.'
-        : 'Masukkan kata sandi administrator untuk keluar dari mode ujian.';
+        ? 'Anda melepas semat layar. Masukkan kata sandi keluar (terjadwal / proktor) untuk melanjutkan — jika salah, aplikasi akan disematkan lagi.'
+        : 'Masukkan kata sandi keluar (terjadwal / proktor) untuk keluar dari mode ujian.';
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -131,7 +131,7 @@ class _ExitPasswordDialogState extends State<ExitPasswordDialog> {
                 color: ExamTheme.darkerText,
               ),
               decoration: InputDecoration(
-                hintText: 'Kata sandi administrator',
+                hintText: 'Kata sandi keluar',
                 filled: true,
                 fillColor: ExamTheme.softCard,
                 prefixIcon: const Icon(

@@ -432,7 +432,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
     if (!mounted) return;
     bool? confirmed;
-    if (fetch.password.isNotEmpty) {
+    if (fetch.requiresPassword) {
       confirmed = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
