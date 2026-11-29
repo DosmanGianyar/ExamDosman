@@ -1434,7 +1434,7 @@
   function updateCohortSelectionCount() {
     const cntEl = document.getElementById('exit-sched-cohort-count');
     if (cntEl) {
-      cntEl.textContent = `${state.selectedScheduleCohortIds.size} cohort dipilih`;
+      cntEl.textContent = `${state.selectedScheduleCohortIds.size} kelas dipilih`;
     }
   }
 
@@ -1451,7 +1451,7 @@
     });
 
     if (filtered.length === 0) {
-      listEl.innerHTML = '<span style="color:var(--text-dim); font-size:0.82rem;">Tidak ada cohort Moodle yang cocok.</span>';
+      listEl.innerHTML = '<span style="color:var(--text-dim); font-size:0.82rem;">Tidak ada kelas yang cocok.</span>';
       updateCohortSelectionCount();
       return;
     }
@@ -1500,7 +1500,7 @@
           <div class="empty-state" style="padding:2rem 1rem;">
             <div class="empty-icon">&#x1F4C5;</div>
             <div class="empty-title">Belum Ada Password Terjadwal</div>
-            <div class="empty-desc">Tambahkan jadwal di atas untuk membuat password keluar otomatis sesuai tanggal, jam, dan cohort ujian.</div>
+            <div class="empty-desc">Tambahkan jadwal di atas untuk membuat password keluar otomatis sesuai sesi, tanggal/jam, dan kelas ujian.</div>
           </div>
         </td>
       </tr>`;
@@ -1519,7 +1519,7 @@
 
       const cohorts = Array.isArray(s.cohort_names) ? s.cohort_names : [];
       const cohortHtml = cohorts.length === 0
-        ? '<span class="badge badge-info">Semua Cohort</span>'
+        ? '<span class="badge badge-info">Semua Kelas</span>'
         : cohorts.map(n => `<span class="badge badge-secondary" style="margin:1px 2px;">${escapeHtml(n)}</span>`).join(' ');
 
       const isVisible = state.visibleSchedulePwds.has(s.id);
@@ -1655,8 +1655,8 @@
     if (!allCohorts && cohortIds.length === 0) {
       Swal.fire({
         icon: 'warning',
-        title: 'Cohort Belum Dipilih',
-        text: 'Centang minimal 1 cohort atau aktifkan "Berlaku untuk Semua Cohort".'
+        title: 'Kelas Belum Dipilih',
+        text: 'Centang minimal 1 kelas atau aktifkan "Berlaku untuk Semua Kelas".'
       });
       return;
     }

@@ -333,7 +333,7 @@
           <div class="card-header">
             <div class="card-title-group">
               <h2 class="card-title">&#x1F511; Password Keluar Master (Proktor)</h2>
-              <span class="card-subtitle">Berlaku <strong>kapan saja untuk semua siswa/cohort</strong> dan langsung mengikuti perubahan terbaru. Bekerja berdampingan dengan Password Terjadwal sebagai cadangan darurat proktor.</span>
+              <span class="card-subtitle">Berlaku <strong>kapan saja untuk semua siswa/kelas</strong> dan langsung mengikuti perubahan terbaru. Bekerja berdampingan dengan Password Terjadwal sebagai cadangan darurat proktor.</span>
             </div>
           </div>
 
@@ -444,7 +444,7 @@
               <div class="guide-num">1</div>
               <div style="font-size:0.85rem; line-height:1.5;">
                 <strong style="color:var(--text-main); display:block; margin-bottom:0.15rem;">Dual Password Keluar (Terjadwal + Master Proktor)</strong>
-                Siswa dapat keluar memakai <strong>Password Terjadwal</strong> yang cocok dengan jam server &amp; cohort-nya <strong>ATAU</strong> memakai <strong>Master Password Proktor</strong> kapan saja saat darurat. Keduanya aktif bersamaan selama jam jadwal berlangsung.
+                Siswa dapat keluar memakai <strong>Password Terjadwal</strong> yang cocok dengan jam server &amp; kelasnya <strong>ATAU</strong> memakai <strong>Master Password Proktor</strong> kapan saja saat darurat. Keduanya aktif bersamaan selama jam jadwal berlangsung.
               </div>
             </div>
 
@@ -478,8 +478,8 @@
         <div class="card card-full-width">
           <div class="card-header" style="flex-wrap:wrap; gap:0.75rem;">
             <div class="card-title-group">
-              <h2 class="card-title">&#x1F4C5; Password Keluar Terjadwal (Per Tanggal, Jam &amp; Cohort)</h2>
-              <span class="card-subtitle">Buat jadwal password keluar untuk 1 minggu sekaligus berdasarkan tanggal/jam mulai–selesai dan Cohort Moodle. Dievaluasi dengan <strong>jam server</strong> dan hanya berlaku saat jadwal aktif.</span>
+              <h2 class="card-title">&#x1F4C5; Password Keluar Terjadwal (Per Sesi, Tanggal/Jam &amp; Kelas)</h2>
+              <span class="card-subtitle">Buat jadwal password keluar untuk 1 minggu sekaligus berdasarkan tanggal/jam mulai–selesai dan Kelas. Dievaluasi dengan <strong>jam server</strong> dan hanya berlaku saat jadwal aktif.</span>
             </div>
             <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
               <span class="badge badge-secondary" id="exit-sched-summary">0 jadwal</span>
@@ -520,16 +520,16 @@
             <div class="sched-cohort-section">
               <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-size:0.875rem; font-weight:600; color:var(--text-main);">
                 <input type="checkbox" id="exit-sched-all-cohorts" checked>
-                Berlaku untuk Semua Cohort (Semua Siswa)
+                Berlaku untuk Semua Kelas (Semua Siswa)
               </label>
 
               <div id="exit-sched-cohort-picker" class="cohort-picker-box" style="display:none; margin-top:0.65rem;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
-                  <input type="text" class="input-field" id="exit-sched-cohort-search" placeholder="Filter nama cohort (mis. XI A, X 1)..." style="max-width:300px; padding:0.4rem 0.7rem; font-size:0.82rem;">
-                  <span id="exit-sched-cohort-count" style="font-size:0.8rem; color:var(--text-muted);">0 cohort dipilih</span>
+                  <input type="text" class="input-field" id="exit-sched-cohort-search" placeholder="Filter nama kelas (mis. XI A, X 1)..." style="max-width:300px; padding:0.4rem 0.7rem; font-size:0.82rem;">
+                  <span id="exit-sched-cohort-count" style="font-size:0.8rem; color:var(--text-muted);">0 kelas dipilih</span>
                 </div>
                 <div id="exit-sched-cohort-list" class="cohort-chip-list">
-                  <span style="color:var(--text-dim); font-size:0.82rem;">Memuat daftar cohort...</span>
+                  <span style="color:var(--text-dim); font-size:0.82rem;">Memuat daftar kelas...</span>
                 </div>
               </div>
             </div>
@@ -555,7 +555,7 @@
                 <tr>
                   <th style="width:120px;">Status</th>
                   <th>Jadwal &amp; Rentang Waktu</th>
-                  <th>Target Cohort</th>
+                  <th>Target Kelas</th>
                   <th>Password</th>
                   <th style="text-align:right; width:210px;">Tindakan</th>
                 </tr>
@@ -751,6 +751,6 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="js/config.js?v=3.3.0"></script>
   <script src="js/auth.js?v=3.3.0"></script>
-  <script src="js/app.js?v=3.6.0"></script>
+  <script src="js/app.js?v=3.6.1"></script>
 </body>
 </html>

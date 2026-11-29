@@ -16,11 +16,11 @@ if ($hassiteconfig) {
 
     $ADMIN->add('localplugins', $settings);
 
-    // Password keluar aplikasi
+    // Password keluar master (proktor)
     $settings->add(new admin_setting_configtext(
         'local_dosman_ujian/admin_exit_password',
-        'Password Keluar Aplikasi',
-        'Password yang harus dimasukkan guru/admin untuk keluar dari mode ujian di aplikasi Dosman Exam.',
+        'Password Keluar Master (Proktor)',
+        'Master password yang berlaku kapan saja untuk semua kelas saat keluar dari mode ujian di aplikasi EXAM DOSMAN. Untuk membuat jadwal password keluar per sesi/tanggal/jam/kelas, buka halaman Monitor Siswa atau Dashboard Proktor Tab 3.',
         '123456',
         PARAM_RAW_TRIMMED
     ));
