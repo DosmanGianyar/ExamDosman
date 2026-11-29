@@ -68,7 +68,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             firebaseAppDistribution {
                 appId = "1:315836392369:android:78ed8c611b0fb0e74fd390"
-                releaseNotes = "Dosman Exam - build terbaru"
+                releaseNotes = "EXAM DOSMAN - build terbaru"
                 groups = "siswa-tester"
             }
         }
@@ -146,11 +146,17 @@ gradle.projectsEvaluated {
                 def build = vm[0][2]
                 def dartFile = file("../../lib/utils/app_version.dart")
                 dartFile.text = """\
-const String kAppVersion     = '${ver}';
-const int    kBuildNumber    = ${build};
-const String kAppVersionFull = 'Dosman Exam v\$kAppVersion';
+const String kAppVersion = String.fromEnvironment(
+  'APP_VERSION',
+  defaultValue: '${ver}',
+);
+const int kBuildNumber = int.fromEnvironment(
+  'APP_BUILD_NUMBER',
+  defaultValue: ${build},
+);
+const String kAppVersionFull = 'EXAM DOSMAN v\$kAppVersion';
 """
-                println "app_version.dart → Dosman Exam v${ver} (${build})"
+                println "app_version.dart → EXAM DOSMAN v${ver} (${build})"
             }
 
             bumpPubspecVersion()
