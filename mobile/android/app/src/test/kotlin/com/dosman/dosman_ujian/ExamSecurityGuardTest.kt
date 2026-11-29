@@ -312,10 +312,11 @@ class ExamSecurityGuardTest {
         // Keyboard IME terbuka menyusutkan tinggi jendela → TIDAK boleh dianggap split-screen
         assertFalse(ExamSecurityGuard.evaluateWindowBoundsSplit(false, false, true, 1080, 1200, 1080, 2400, 34))
 
-        // Layar penuh normal dengan system/navigation bar
+        // Layar penuh normal dengan system/navigation bar + taskbar/keyboard ~68% area → TIDAK false-positive
         assertFalse(ExamSecurityGuard.evaluateWindowBoundsSplit(false, false, false, 1080, 2240, 1080, 2400, 34))
+        assertFalse(ExamSecurityGuard.evaluateWindowBoundsSplit(false, false, false, 1080, 1630, 1080, 2400, 34))
 
-        // Floating window < 72% area pada API 34 & API 29
+        // Floating window < 62% area pada API 34 & API 29
         assertTrue(ExamSecurityGuard.evaluateWindowBoundsSplit(false, false, false, 600, 900, 1080, 2400, 34))
         assertTrue(ExamSecurityGuard.evaluateWindowBoundsSplit(false, false, false, 600, 900, 1080, 2400, 29))
     }
@@ -340,15 +341,55 @@ class ExamSecurityGuardTest {
         )
         assertFalse(sm.wasPinnedSuccessfully)
 
-        // Masuk mode ujian → pin aktif → tiba-tiba pin dilepas → UNPIN_VIOLATION
+        // Masuk mode ujian → pin aktif → glitch 1 detik isLockTaskActive=false lalu pulih → NONE
         sm.inExamMode = true
         sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = true, isSplitScreen = false, isVirtualEnv = false, isClonedApp = false)
+        assertEquals(
+            KioskGuardStateMachine.PinLoopAction.NONE,
+            sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = false, isSplitScreen = false, isVirtualEnv = false, isClonedApp = false),
+        )
+        assertEquals(
+            KioskGuardStateMachine.PinLoopAction.NONE,
+            sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = true, isSplitScreen = false, isVirtualEnv = false, isClonedApp = false),
+        )
+
+        // Layar dimatikan (isScreenInteractive=false) meski LockTask & SplitScreen glitch → NONE
+        assertEquals(
+            KioskGuardStateMachine.PinLoopAction.NONE,
+            sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = false, isSplitScreen = true, isVirtualEnv = false, isClonedApp = false, isScreenInteractive = false),
+        )
+
+        // Unpin sungguhan bertahan 2 detik berturut-turut → UNPIN_VIOLATION pada tick ke-2
+        assertEquals(
+            KioskGuardStateMachine.PinLoopAction.NONE,
+            sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = false, isSplitScreen = false, isVirtualEnv = false, isClonedApp = false),
+        )
         assertEquals(
             KioskGuardStateMachine.PinLoopAction.UNPIN_VIOLATION,
             sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = false, isSplitScreen = false, isVirtualEnv = false, isClonedApp = false),
         )
 
-        // Pelanggaran mid-exam lain saat tetap pinned
+        // Split-screen glitch 2 detik lalu normal → NONE; bertahan 3 detik berturut-turut → SPLIT_SCREEN_VIOLATION
+        assertEquals(
+            KioskGuardStateMachine.PinLoopAction.NONE,
+            sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = true, isSplitScreen = true, isVirtualEnv = false, isClonedApp = false),
+        )
+        assertEquals(
+            KioskGuardStateMachine.PinLoopAction.NONE,
+            sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = true, isSplitScreen = true, isVirtualEnv = false, isClonedApp = false),
+        )
+        assertEquals(
+            KioskGuardStateMachine.PinLoopAction.NONE,
+            sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = true, isSplitScreen = false, isVirtualEnv = false, isClonedApp = false),
+        )
+        assertEquals(
+            KioskGuardStateMachine.PinLoopAction.NONE,
+            sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = true, isSplitScreen = true, isVirtualEnv = false, isClonedApp = false),
+        )
+        assertEquals(
+            KioskGuardStateMachine.PinLoopAction.NONE,
+            sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = true, isSplitScreen = true, isVirtualEnv = false, isClonedApp = false),
+        )
         assertEquals(
             KioskGuardStateMachine.PinLoopAction.SPLIT_SCREEN_VIOLATION,
             sm.evaluatePinLoopTick(pinLoopOn = true, isLockTaskActive = true, isSplitScreen = true, isVirtualEnv = false, isClonedApp = false),

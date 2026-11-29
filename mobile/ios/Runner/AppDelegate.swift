@@ -16,6 +16,7 @@ import CryptoKit
     private var isReviewerMode = false
     private var isScreenLocked = false
     private var bluetoothViolationReported = false
+    private var bluetoothCheckTimer: Timer?
     private var privacyOverlay: UIView?
     private var unpinAlarmTimer: Timer?
     private var unpinAlarmRemaining = 0
@@ -37,6 +38,7 @@ import CryptoKit
 
     deinit {
         stopUnpinAlert()
+        stopBluetoothCheckTimer()
         NotificationCenter.default.removeObserver(self)
     }
 
@@ -60,6 +62,7 @@ import CryptoKit
                 self.isExamMode = false
                 self.wasGuidedAccessEnabled = false
                 self.bluetoothViolationReported = false
+                self.stopBluetoothCheckTimer()
                 UIApplication.shared.isIdleTimerDisabled = false
                 self.hidePrivacyOverlay()
                 result(true)
@@ -74,6 +77,7 @@ import CryptoKit
                 } else {
                     self.wasGuidedAccessEnabled = false
                     self.bluetoothViolationReported = false
+                    self.stopBluetoothCheckTimer()
                 }
                 result(true)
 
@@ -124,6 +128,7 @@ import CryptoKit
                 self.isExamMode = false
                 self.wasGuidedAccessEnabled = false
                 self.bluetoothViolationReported = false
+                self.stopBluetoothCheckTimer()
                 if !preserveAlarm {
                     self.stopUnpinAlert()
                 }
@@ -176,10 +181,10 @@ import CryptoKit
                 result(true)
 
             case "isScreenInteractive":
-                // Saat aplikasi masuk background (_onAppPaused), applicationState sudah bukan .active.
-                // Gunakan flag isScreenLocked (dari protectedDataWillBecomeUnavailableNotification)
-                // agar minimize ke app lain tetap terdeteksi sebagai layar menyala (interactive = true).
-                result(!self.isScreenLocked)
+                // Jika layar terkunci ATAU Akses Terpadu (Guided Access) sedang aktif, siswa tidak
+                // mungkin pindah ke app lain — anggap layar dimatikan agar iPhone tanpa passcode
+                // tidak pernah terkena false-positive suspend saat layar dikunci untuk orak-orek.
+                result(!self.isScreenLocked && !UIAccessibility.isGuidedAccessEnabled)
 
             case "isDndPermissionGranted":
                 result(true)
@@ -331,22 +336,42 @@ import CryptoKit
         }
     }
 
+    private func stopBluetoothCheckTimer() {
+        bluetoothCheckTimer?.invalidate()
+        bluetoothCheckTimer = nil
+    }
+
+    private func isBluetoothAudioOutputConnected() -> Bool {
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        return outputs.contains { port in
+            port.portType == .bluetoothA2DP ||
+            port.portType == .bluetoothHFP ||
+            port.portType == .bluetoothLE
+        }
+    }
+
     @objc private func audioRouteChanged() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
-            let isBt = outputs.contains { port in
-                port.portType == .bluetoothA2DP ||
-                port.portType == .bluetoothHFP ||
-                port.portType == .bluetoothLE
-            }
-            if !isBt {
+            if !self.isBluetoothAudioOutputConnected() {
+                self.stopBluetoothCheckTimer()
                 self.bluetoothViolationReported = false
                 return
             }
-            if self.isLockdownActive && self.isExamMode && !self.isReviewerMode && !self.bluetoothViolationReported {
-                self.bluetoothViolationReported = true
-                self.flutterChannel?.invokeMethod("onBluetoothAudioConnected", arguments: nil)
+            guard self.isLockdownActive, self.isExamMode, !self.isReviewerMode, !self.bluetoothViolationReported else {
+                return
+            }
+            self.stopBluetoothCheckTimer()
+            self.bluetoothCheckTimer = Timer.scheduledTimer(withTimeInterval: 4.0, repeats: false) { [weak self] _ in
+                guard let self = self else { return }
+                self.bluetoothCheckTimer = nil
+                guard self.isLockdownActive, self.isExamMode, !self.isReviewerMode, !self.bluetoothViolationReported else {
+                    return
+                }
+                if self.isBluetoothAudioOutputConnected() {
+                    self.bluetoothViolationReported = true
+                    self.flutterChannel?.invokeMethod("onBluetoothAudioConnected", arguments: nil)
+                }
             }
         }
     }
@@ -425,7 +450,7 @@ import CryptoKit
         effectView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 
         let label = UILabel()
-        label.text = "🔒 Dosman Exam Terkunci"
+        label.text = "🔒 EXAM DOSMAN Terkunci"
         label.textColor = .white
         label.font = UIFont.systemFont(ofSize: 18, weight: .bold)
         label.textAlignment = .center

@@ -230,7 +230,7 @@ class _QrLoginScannerDialogState extends State<QrLoginScannerDialog> {
                           const SizedBox(height: 8),
                           const Text(
                             'Akses kamera belum diizinkan atau ditolak oleh perangkat.\n'
-                            'Buka Pengaturan perangkat lalu aktifkan izin Kamera untuk Dosman Exam.',
+                            'Buka Pengaturan perangkat lalu aktifkan izin Kamera untuk EXAM DOSMAN.',
                             style: TextStyle(
                               color: ExamTheme.lightText,
                               fontSize: 12.5,

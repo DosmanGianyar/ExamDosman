@@ -41,6 +41,8 @@ class KioskGuardStateMachine {
     var lastStartLockTaskMs: Long = 0L
         private set
     private var bluetoothViolationFired: Boolean = false
+    private var unpinConsecutiveTicks: Int = 0
+    private var splitScreenConsecutiveTicks: Int = 0
 
     enum class PinLoopAction {
         NONE,
@@ -67,6 +69,9 @@ class KioskGuardStateMachine {
 
     /**
      * Evaluasi satu tick loop pemantau pin (dipanggil tiap 1 detik dari UI thread).
+     * Dilengkapi perlindungan anti-false-positive lintas merek HP:
+     * - Layar mati (`!isScreenInteractive`) diabaikan karena sebagian ROM menghentikan lock task saat standby.
+     * - Unpin dan split-screen wajib bertahan beberapa detik berturut-turut agar glitch SystemUI 1 detik tidak men-suspend siswa.
      */
     fun evaluatePinLoopTick(
         pinLoopOn: Boolean,
@@ -74,27 +79,51 @@ class KioskGuardStateMachine {
         isSplitScreen: Boolean,
         isVirtualEnv: Boolean,
         isClonedApp: Boolean,
+        isScreenInteractive: Boolean = true,
+        unpinThresholdTicks: Int = 2,
+        splitScreenThresholdTicks: Int = 3,
     ): PinLoopAction {
         if (!kioskActive || !pinLoopOn || isReviewerAccount) {
+            return PinLoopAction.NONE
+        }
+
+        if (!isScreenInteractive) {
+            unpinConsecutiveTicks = 0
+            splitScreenConsecutiveTicks = 0
             return PinLoopAction.NONE
         }
 
         if (!isLockTaskActive) {
             if (wasPinnedSuccessfully) {
                 if (inExamMode) {
-                    return PinLoopAction.UNPIN_VIOLATION
+                    unpinConsecutiveTicks++
+                    if (unpinConsecutiveTicks >= unpinThresholdTicks.coerceAtLeast(1)) {
+                        return PinLoopAction.UNPIN_VIOLATION
+                    }
+                    return PinLoopAction.NONE
                 }
                 // Baru di layar daftar mapel/kuis: reset status tanpa alarm/suspend.
                 wasPinnedSuccessfully = false
+                unpinConsecutiveTicks = 0
             }
         } else {
             wasPinnedSuccessfully = true
+            unpinConsecutiveTicks = 0
         }
 
         if (inExamMode) {
-            if (isSplitScreen) return PinLoopAction.SPLIT_SCREEN_VIOLATION
+            if (isSplitScreen) {
+                splitScreenConsecutiveTicks++
+                if (splitScreenConsecutiveTicks >= splitScreenThresholdTicks.coerceAtLeast(1)) {
+                    return PinLoopAction.SPLIT_SCREEN_VIOLATION
+                }
+            } else {
+                splitScreenConsecutiveTicks = 0
+            }
             if (isVirtualEnv) return PinLoopAction.VIRTUAL_ENV_VIOLATION
             if (isClonedApp) return PinLoopAction.CLONED_APP_VIOLATION
+        } else {
+            splitScreenConsecutiveTicks = 0
         }
 
         return PinLoopAction.NONE
@@ -122,6 +151,8 @@ class KioskGuardStateMachine {
         wasPinnedSuccessfully = false
         lastStartLockTaskMs = 0L
         bluetoothViolationFired = false
+        unpinConsecutiveTicks = 0
+        splitScreenConsecutiveTicks = 0
     }
 }
 
@@ -132,7 +163,7 @@ class KioskGuardStateMachine {
 object ExamSecurityGuard {
 
     private const val EXPECTED_PACKAGE_NAME = "com.dosman.dosman_ujian"
-    private const val SPLIT_AREA_RATIO_THRESHOLD = 0.72
+    private const val SPLIT_AREA_RATIO_THRESHOLD = 0.62
 
     private val nonZeroUserRegex = Regex("""/user/([1-9]\d*)/""")
     private val androidAppInstallHashRegex = Regex(

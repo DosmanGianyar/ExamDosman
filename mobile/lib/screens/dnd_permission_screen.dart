@@ -62,7 +62,7 @@ class _DndPermissionScreenState extends State<DndPermissionScreen>
         const SnackBar(
           content: Text(
             'Tidak bisa membuka Pengaturan secara otomatis.\n'
-            'Buka Pengaturan HP → Notifikasi → Akses DND → aktifkan Dosman Exam.',
+            'Buka Pengaturan HP → Notifikasi → Akses DND → aktifkan EXAM DOSMAN.',
           ),
           duration: Duration(seconds: 6),
           behavior: SnackBarBehavior.floating,
@@ -155,7 +155,7 @@ class _DndPermissionScreenState extends State<DndPermissionScreen>
                         children: [
                           _step('1', 'Ketuk tombol Izinkan Akses DND di bawah'),
                           const SizedBox(height: 10),
-                          _step('2', 'Cari "Dosman Exam" di halaman yang terbuka'),
+                          _step('2', 'Cari "EXAM DOSMAN" di halaman yang terbuka'),
                           const SizedBox(height: 10),
                           _step('3', 'Aktifkan izin, lalu kembali ke aplikasi'),
                         ],

@@ -1579,6 +1579,16 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     _blockTimer = Timer(
       const Duration(seconds: AppConfig.backgroundBlockTimeout),
       () async {
+        var stillInteractive = true;
+        try {
+          stillInteractive = (await const MethodChannel(AppConfig.lockdownChannel)
+                  .invokeMethod<bool>('isScreenInteractive')) ??
+              true;
+        } catch (_) {}
+        if (!stillInteractive) {
+          _screenWasOff = true;
+          return;
+        }
         if (KioskController.instance.isInGracePeriod || _blockSent) return;
         _blockSent = true;
         _pingTimer?.cancel();
@@ -1613,6 +1623,10 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
     _backgroundedAt = null;
     if (wasOff) return;
     if (elapsed >= AppConfig.backgroundBlockTimeout && !KioskController.instance.isInGracePeriod) {
+      if (defaultTargetPlatform == TargetPlatform.iOS &&
+          await KioskController.instance.isGuidedAccessActive()) {
+        return;
+      }
       _blockSent = true;
       _pingTimer?.cancel();
       _countdownTimer?.cancel();
@@ -1689,10 +1703,10 @@ class _OfflineQuizScreenState extends State<OfflineQuizScreen>
               ? 'Di iPhone/iPad, Akses Terpadu (Guided Access) memblokir menu Wi-Fi dari dalam aplikasi:\n\n'
                   '1. Tekan tombol Samping/Home 3x → masukkan PIN Akses Terpadu → ketuk "Akhiri".\n'
                   '2. Tarik Control Center (atau buka Pengaturan > Wi-Fi) lalu pilih Wi-Fi / hotspot lain.\n'
-                  '3. Kembali ke ExamDosman — jawaban langsung dikirim otomatis.\n\n'
+                  '3. Kembali ke EXAM DOSMAN — jawaban langsung dikirim otomatis.\n\n'
                   'Catatan: Jawaban sudah terkunci aman, Anda TIDAK perlu logout dan TIDAK akan terkena suspend.'
               : 'Jawaban Anda sudah terkunci aman dan mode pengawasan ujian sudah dinonaktifkan.\n\n'
-                  'Silakan tarik panel cepat (Quick Settings) dari atas layar atau buka Pengaturan Wi-Fi untuk mengganti jaringan, lalu kembali ke ExamDosman.\n\n'
+                  'Silakan tarik panel cepat (Quick Settings) dari atas layar atau buka Pengaturan Wi-Fi untuk mengganti jaringan, lalu kembali ke EXAM DOSMAN.\n\n'
                   'Anda TIDAK perlu logout dan TIDAK akan terkena suspend; jawaban akan langsung dikirim otomatis.',
           style: const TextStyle(color: ExamTheme.darkText, fontSize: 13, height: 1.5),
         ),

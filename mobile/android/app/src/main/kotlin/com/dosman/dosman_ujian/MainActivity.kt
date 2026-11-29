@@ -36,6 +36,9 @@ class MainActivity : FlutterActivity() {
     private var alarmRunnable: Runnable? = null
     private var unpinAlarmCount = 0
     private var audioDeviceCallback: AudioDeviceCallback? = null
+    private var cachedSessionVmResult: ExamSecurityGuard.VmDetectionResult? = null
+    private var cachedSessionCloned: Boolean? = null
+    private var pendingBluetoothCheck: Runnable? = null
 
     // Runnable bernama agar bisa dibatalkan di stopKiosk() jika belum terpicu.
     private val startPinLoopDelayed: Runnable = Runnable { startPinLoop() }
@@ -88,19 +91,35 @@ class MainActivity : FlutterActivity() {
      */
     private val pinLoop: Runnable = object : Runnable {
         override fun run() {
-            val vmResult = ExamSecurityGuard.detectVirtualEnvironment(
-                this@MainActivity,
-                guardState.isReviewerAccount,
-            )
+            val isScreenInteractive = try {
+                val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                pm.isInteractive
+            } catch (_: Exception) {
+                true
+            }
+            val vmResult = if (guardState.isReviewerAccount) {
+                ExamSecurityGuard.VmDetectionResult(false, emptyList(), emptyList())
+            } else {
+                cachedSessionVmResult ?: ExamSecurityGuard.detectVirtualEnvironment(
+                    this@MainActivity,
+                    false,
+                ).also { cachedSessionVmResult = it }
+            }
+            val isClonedApp = if (guardState.isReviewerAccount) {
+                false
+            } else {
+                cachedSessionCloned ?: ExamSecurityGuard.isClonedOrDualApp(
+                    this@MainActivity,
+                    false,
+                ).also { cachedSessionCloned = it }
+            }
             val action = guardState.evaluatePinLoopTick(
                 pinLoopOn = pinLoopOn,
                 isLockTaskActive = ExamSecurityGuard.isLockTaskActive(this@MainActivity),
                 isSplitScreen = ExamSecurityGuard.isSplitScreenOrFloating(this@MainActivity),
                 isVirtualEnv = vmResult.isVirtual,
-                isClonedApp = ExamSecurityGuard.isClonedOrDualApp(
-                    this@MainActivity,
-                    guardState.isReviewerAccount,
-                ),
+                isClonedApp = isClonedApp,
+                isScreenInteractive = isScreenInteractive,
             )
 
             when (action) {
@@ -176,6 +195,10 @@ class MainActivity : FlutterActivity() {
     private fun stopKiosk() {
         mainHandler.removeCallbacks(pinLoop)
         mainHandler.removeCallbacks(startPinLoopDelayed)
+        pendingBluetoothCheck?.let { mainHandler.removeCallbacks(it) }
+        pendingBluetoothCheck = null
+        cachedSessionVmResult = null
+        cachedSessionCloned = null
         pinLoopOn = false
         guardState.resetOnStopKiosk()
         unregisterBluetoothAudioListener()
@@ -190,10 +213,24 @@ class MainActivity : FlutterActivity() {
                         val hasBt = addedDevices?.any { dev ->
                             ExamSecurityGuard.isBluetoothAudioDeviceType(dev.type, Build.VERSION.SDK_INT)
                         } == true
-                        if (hasBt && guardState.shouldDispatchBluetoothViolation()) {
-                            mainHandler.post {
+                        if (!hasBt) return
+                        pendingBluetoothCheck?.let { mainHandler.removeCallbacks(it) }
+                        val confirmRunnable = Runnable {
+                            pendingBluetoothCheck = null
+                            if (ExamSecurityGuard.isBluetoothAudioConnected(this@MainActivity) &&
+                                guardState.shouldDispatchBluetoothViolation()
+                            ) {
                                 flutterChannel?.invokeMethod("onBluetoothAudioConnected", null)
                             }
+                        }
+                        pendingBluetoothCheck = confirmRunnable
+                        mainHandler.postDelayed(confirmRunnable, 4_000L)
+                    }
+
+                    override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                        if (!ExamSecurityGuard.isBluetoothAudioConnected(this@MainActivity)) {
+                            pendingBluetoothCheck?.let { mainHandler.removeCallbacks(it) }
+                            pendingBluetoothCheck = null
                         }
                     }
                 }
@@ -204,6 +241,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun unregisterBluetoothAudioListener() {
+        pendingBluetoothCheck?.let { mainHandler.removeCallbacks(it) }
+        pendingBluetoothCheck = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
                 val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -371,19 +410,6 @@ class MainActivity : FlutterActivity() {
         try { hideSystemBars() } catch (_: Exception) {}
         if (guardState.isReviewerAccount) return
         if (guardState.wasPinnedSuccessfully) forceMaxVolume()
-
-        if (guardState.inExamMode && ExamSecurityGuard.isSplitScreenOrFloating(this)) {
-            forceMaxVolume()
-            playUnpinAlert()
-            triggerNativeStudentSuspension(
-                currentUserId,
-                "Siswa menggunakan split screen / floating window saat ujian",
-            )
-            mainHandler.post {
-                flutterChannel?.invokeMethod("onSplitScreenDetected", null)
-            }
-            stopKiosk()
-        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

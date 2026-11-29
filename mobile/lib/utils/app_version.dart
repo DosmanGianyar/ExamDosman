@@ -1,3 +1,3 @@
 const String kAppVersion     = '2.9.5';
 const int    kBuildNumber    = 166;
-const String kAppVersionFull = 'Dosman Exam v$kAppVersion';
+const String kAppVersionFull = 'EXAM DOSMAN v$kAppVersion';
