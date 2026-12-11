@@ -25,6 +25,12 @@ class before_http_headers {
             '#/mod/quiz/(view|attempt|startattempt|processattempt|summary)\.php#', $script
         );
 
+        // ── SINGLE SESSION KHUSUS SISWA: login di perangkat baru otomatis logout perangkat lama ──
+        if (!empty($USER->id) && !\isguestuser($USER)
+                && !\is_siteadmin($USER) && !self::is_teacher_or_above((int)$USER->id)) {
+            self::enforce_single_student_session((int)$USER->id);
+        }
+
         // ── SEB: update ping di SEMUA halaman (login, kuis, maupun halaman lain) ──
         if ($isSEB && !empty($USER->id) && !\isguestuser($USER)
                 && !\is_siteadmin($USER) && !self::is_teacher_or_above((int)$USER->id)) {
@@ -475,5 +481,42 @@ HTML;
         $res = $DB->count_records_sql($sql, ['userid' => $userid]) > 0;
         $_SESSION['dosman_is_teacher_' . $userid] = $res;
         return $res;
+    }
+
+    /**
+     * Pastikan akun siswa hanya memiliki 1 sesi aktif Moodle.
+     * Saat siswa login di perangkat baru, seluruh sesi lama (DB & Redis) otomatis diputus.
+     * Dijalankan 1x per sesi baru (di-cache di $_SESSION) agar nol beban tambahan saat 800 siswa ujian.
+     */
+    private static function enforce_single_student_session(int $userid): void {
+        global $DB;
+
+        $sessFlag = 'dosman_single_sess_enforced_' . $userid;
+        if (!empty($_SESSION[$sessFlag])) {
+            return;
+        }
+
+        $currentSid = session_id();
+        if ($currentSid === '') {
+            return;
+        }
+
+        try {
+            $otherSessions = $DB->get_records_select(
+                'sessions',
+                'userid = :uid AND sid <> :sid',
+                ['uid' => $userid, 'sid' => $currentSid],
+                '',
+                'id, sid'
+            );
+            foreach ($otherSessions as $other) {
+                if (!empty($other->sid)) {
+                    \core\session\manager::kill_session($other->sid);
+                }
+            }
+            $_SESSION[$sessFlag] = time();
+        } catch (\Throwable $e) {
+            // Jangan blokir halaman jika kill_session gagal sesaat
+        }
     }
 }
