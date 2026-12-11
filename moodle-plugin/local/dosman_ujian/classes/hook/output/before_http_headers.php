@@ -25,9 +25,8 @@ class before_http_headers {
             '#/mod/quiz/(view|attempt|startattempt|processattempt|summary)\.php#', $script
         );
 
-        // ── SINGLE SESSION KHUSUS SISWA: login di perangkat baru otomatis logout perangkat lama ──
-        if (!empty($USER->id) && !\isguestuser($USER)
-                && !\is_siteadmin($USER) && !self::is_teacher_or_above((int)$USER->id)) {
+        // ── SINGLE SESSION SEMUA PERAN (Siswa, Guru, Pengawas, Admin): login baru otomatis logout perangkat lama ──
+        if (!empty($USER->id) && !\isguestuser($USER)) {
             self::enforce_single_student_session((int)$USER->id);
         }
 
